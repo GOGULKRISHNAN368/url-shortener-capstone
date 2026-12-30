@@ -1,0 +1,22 @@
+.link-card { display: flex; min-height: 103px; align-items: center; gap: 14px; padding: 15px 16px; border: 1px solid #eef0f4; border-radius: 11px; background: #fff; transition: border-color .2s, box-shadow .2s; }
+.link-card:hover { border-color: #ded9fa; box-shadow: 0 5px 18px rgba(39, 33, 83, .05); }
+.link-favicon { display: grid; width: 42px; height: 42px; flex-shrink: 0; place-items: center; border-radius: 11px; color: #6b58cf; }
+.link-favicon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+.link-details { min-width: 230px; flex: 1; }
+.link-title-row { display: flex; align-items: center; gap: 9px; }
+.link-title-row h3 { margin: 0; color: #303645; font-size: 13px; font-weight: 600; }
+.category-badge { padding: 3px 7px; border-radius: 4px; font-size: 9px; font-weight: 600; }
+.category-badge.work { color: #735bd3; background: #f1eeff; }
+.category-badge.social { color: #4b8bc6; background: #edf7ff; }
+.category-badge.personal { color: #42a37d; background: #edfbf5; }
+.short-url { margin: 4px 0 3px; color: #6d59d1; font-size: 11px; }
+.destination { margin-left: 9px; color: #a2a8b5; }
+.link-description { margin: 0; overflow: hidden; color: #9299a8; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.link-metrics { display: flex; min-width: 130px; flex-direction: column; gap: 7px; color: #a0a6b3; font-size: 10px; }
+.click-count { display: flex; align-items: center; gap: 5px; color: #6b7382; font-weight: 500; }
+.click-count svg { width: 14px; height: 14px; fill: none; stroke: #8991a1; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; }
+.link-actions { display: flex; align-items: center; gap: 2px; margin-left: 4px; }
+.link-actions button { display: grid; width: 30px; height: 30px; place-items: center; padding: 0; color: #a4aab7; border: 0; border-radius: 7px; background: transparent; }
+.link-actions button:hover { color: #6250ce; background: #f4f2ff; }
+.link-actions svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; }
+@media (max-width: 700px) { .link-card { align-items: flex-start; flex-wrap: wrap; gap: 11px; } .link-details { min-width: calc(100% - 58px); } .link-description { white-space: normal; } .link-metrics { min-width: auto; flex: 1; margin-left: 56px; } .link-actions { margin-left: 0; } }
