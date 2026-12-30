@@ -2,10 +2,12 @@ import './LinksToolbar.css'
 
 const filters = ['All links', 'Work', 'Social', 'Personal']
 
-export function LinksToolbar() {
+interface LinksToolbarProps { totalLinks: number }
+
+export function LinksToolbar({ totalLinks }: LinksToolbarProps) {
   return (
     <div className="links-toolbar">
-      <div className="links-toolbar-heading"><h2 id="links-heading">Your links</h2><span>12 total links</span></div>
+      <div className="links-toolbar-heading"><h2 id="links-heading">Your links</h2><span>{totalLinks} total links</span></div>
       <div className="toolbar-controls">
         <label className="search-field"><SearchIcon /><span className="sr-only">Search links</span><input type="search" placeholder="Search links" /></label>
         <div className="filter-group" aria-label="Filter links">{filters.map((filter, index) => <button className={`filter-button${index === 0 ? ' selected' : ''}`} key={filter} type="button">{filter}</button>)}</div>
