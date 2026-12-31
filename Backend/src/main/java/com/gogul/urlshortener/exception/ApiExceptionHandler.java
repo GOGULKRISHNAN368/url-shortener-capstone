@@ -8,6 +8,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import com.gogul.urlshortener.exception.RedisAuthenticationServiceUnavailableException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -51,5 +52,11 @@ public class ApiExceptionHandler {
     public ResponseEntity<Map<String, String>> handleMalformedBody() {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("message", "Request body must be valid JSON"));
+    }
+
+    @ExceptionHandler(RedisAuthenticationServiceUnavailableException.class)
+    public ResponseEntity<Map<String, String>> handleRedisAuthenticationUnavailable() {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Map.of("message", "Authentication is temporarily unavailable. Please retry."));
     }
 }

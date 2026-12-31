@@ -20,6 +20,8 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 import com.gogul.urlshortener.service.JwtTokenService;
+import com.gogul.urlshortener.service.AuthCookieService;
+import com.gogul.urlshortener.service.RedisRefreshSessionService;
 import com.gogul.urlshortener.service.UserService;
 import com.gogul.urlshortener.model.UserRecord;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
@@ -52,8 +54,9 @@ public class SecurityConfig {
                         .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), apiRequestMatcher()))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/oauth2/**", "/login/**", "/r/**", "/error", "/api/auth/csrf").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/refresh", "/api/auth/logout").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
-                        .requestMatchers("/api/auth/logout", "/api/links", "/api/links/**").authenticated()
+                        .requestMatchers("/api/links", "/api/links/**").authenticated()
                         .anyRequest().permitAll())
                 .oauth2Login(oauth -> oauth
                         .successHandler(authenticationSuccessHandler)
@@ -68,10 +71,9 @@ public class SecurityConfig {
     public AuthenticationSuccessHandler authenticationSuccessHandler(
             UserService userService,
             JwtTokenService jwtTokenService,
-            @Value("${app.frontend-base-url:http://localhost:5173}") String frontendBaseUrl,
-            @Value("${app.auth.cookie-name:shortly_access_token}") String cookieName,
-            @Value("${app.auth.cookie-secure:false}") boolean secureCookie,
-            @Value("${app.auth.cookie-same-site:Lax}") String sameSite) {
+            RedisRefreshSessionService refreshSessionService,
+            AuthCookieService authCookieService,
+            @Value("${app.frontend-base-url:http://localhost:5173}") String frontendBaseUrl) {
         return (request, response, authentication) -> {
             if (!(authentication.getPrincipal() instanceof OidcUser oidcUser)) {
                 response.sendRedirect(frontendBaseUrl + "/auth?error=google_auth_failed");
@@ -79,16 +81,10 @@ public class SecurityConfig {
             }
             try {
                 UserRecord user = userService.upsertGoogleUser(oidcUser);
-                String token = jwtTokenService.issue(user);
-                response.addHeader("Set-Cookie", org.springframework.http.ResponseCookie.from(cookieName, token)
-                        .httpOnly(true)
-                        .secure(secureCookie)
-                        .sameSite(sameSite)
-                        .path("/")
-                        .maxAge(java.time.Duration.ofMinutes(15))
-                        .build()
-                        .toString());
-                response.sendRedirect(frontendBaseUrl + "/auth?auth=success");
+                String accessToken = jwtTokenService.issue(user);
+                RedisRefreshSessionService.IssuedRefreshSession refreshSession = refreshSessionService.create(user.id());
+                authCookieService.writeAuthenticationCookies(response, accessToken, refreshSession.rawToken(), refreshSession.expiresAt());
+                response.sendRedirect(frontendBaseUrl + "/dashboard");
             } catch (RuntimeException exception) {
                 log.error("Google sign-in completed but Shortly session creation failed", exception);
                 response.sendRedirect(frontendBaseUrl + "/auth?error=google_auth_failed");

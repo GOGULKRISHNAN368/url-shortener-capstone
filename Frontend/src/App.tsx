@@ -9,7 +9,7 @@ import { LandingPage } from './pages/LandingPage'
 function App() {
   return (
     <BrowserRouter><AuthProvider><Routes>
-      <Route path="/" element={<LandingPage />} />
+      <Route path="/" element={<PublicLandingRoute />} />
       <Route path="/auth" element={<AuthPage />} />
       <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
@@ -17,10 +17,26 @@ function App() {
   )
 }
 
+function PublicLandingRoute() {
+  const { user, isLoading, error, refresh } = useAuth()
+  if (isLoading) return <SessionLoading />
+  if (error && !user) return <SessionUnavailable error={error} onRetry={() => void refresh()} />
+  return user ? <Navigate to="/dashboard" replace /> : <LandingPage />
+}
+
 function ProtectedRoute({ children }: { children: ReactNode }) {
-  const { user, isLoading } = useAuth()
-  if (isLoading) return <div className="route-loading">Restoring your Shortly session…</div>
+  const { user, isLoading, error, refresh } = useAuth()
+  if (isLoading) return <SessionLoading />
+  if (error && !user) return <SessionUnavailable error={error} onRetry={() => void refresh()} />
   return user ? children : <Navigate to="/auth" replace />
+}
+
+function SessionLoading() {
+  return <div className="route-loading">Restoring your Shortly session…</div>
+}
+
+function SessionUnavailable({ error, onRetry }: { error: string; onRetry: () => void }) {
+  return <div className="route-loading"><p>{error}</p><button type="button" onClick={onRetry}>Retry</button></div>
 }
 
 export default App

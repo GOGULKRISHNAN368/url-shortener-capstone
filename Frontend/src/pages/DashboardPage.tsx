@@ -58,8 +58,13 @@ export function DashboardPage() {
   }
 
   async function handleLogout() {
-    await logout()
-    navigate('/', { replace: true })
+    try {
+      await logout()
+      clearPendingLink()
+      navigate('/', { replace: true })
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Could not log out')
+    }
   }
 
   if (!user) return null

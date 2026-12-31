@@ -3,11 +3,15 @@ package com.gogul.urlshortener.controller;
 import java.util.Map;
 
 import com.gogul.urlshortener.dto.AuthenticatedUserResponse;
+import com.gogul.urlshortener.model.UserRecord;
+import com.gogul.urlshortener.service.AuthCookieService;
+import com.gogul.urlshortener.service.JwtTokenService;
+import com.gogul.urlshortener.service.RedisRefreshSessionService;
 import com.gogul.urlshortener.service.UserService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -21,19 +25,19 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final UserService userService;
-    private final String cookieName;
-    private final boolean secureCookie;
-    private final String sameSite;
+    private final JwtTokenService jwtTokenService;
+    private final RedisRefreshSessionService refreshSessionService;
+    private final AuthCookieService authCookieService;
 
     public AuthController(
             UserService userService,
-            @Value("${app.auth.cookie-name:shortly_access_token}") String cookieName,
-            @Value("${app.auth.cookie-secure:false}") boolean secureCookie,
-            @Value("${app.auth.cookie-same-site:Lax}") String sameSite) {
+            JwtTokenService jwtTokenService,
+            RedisRefreshSessionService refreshSessionService,
+            AuthCookieService authCookieService) {
         this.userService = userService;
-        this.cookieName = cookieName;
-        this.secureCookie = secureCookie;
-        this.sameSite = sameSite;
+        this.jwtTokenService = jwtTokenService;
+        this.refreshSessionService = refreshSessionService;
+        this.authCookieService = authCookieService;
     }
 
     @GetMapping("/csrf")
@@ -46,15 +50,35 @@ public class AuthController {
         return userService.toResponse(userService.requireUser(Long.parseLong(jwt.getSubject())));
     }
 
+    @PostMapping("/refresh")
+    public ResponseEntity<Map<String, String>> refresh(
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        String rawRefreshToken = authCookieService.refreshToken(request);
+        RedisRefreshSessionService.RotationResult rotation = refreshSessionService.rotate(rawRefreshToken);
+        if (!rotation.valid()) {
+            authCookieService.clearAuthenticationCookies(response);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Refresh session is invalid or expired"));
+        }
+
+        try {
+            UserRecord user = userService.requireUser(rotation.userId());
+            String accessToken = jwtTokenService.issue(user);
+            authCookieService.writeAuthenticationCookies(response, accessToken, rotation.rawToken(), rotation.expiresAt());
+            return ResponseEntity.ok(Map.of("status", "refreshed"));
+        } catch (RuntimeException exception) {
+            refreshSessionService.revokeFamily(rotation.familyId());
+            authCookieService.clearAuthenticationCookies(response);
+            throw exception;
+        }
+    }
+
     @PostMapping("/logout")
-    public void logout(HttpServletResponse response) {
-        response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(cookieName, "")
-                .httpOnly(true)
-                .secure(secureCookie)
-                .sameSite(sameSite)
-                .path("/")
-                .maxAge(0)
-                .build()
-                .toString());
+    public ResponseEntity<Map<String, String>> logout(HttpServletRequest request, HttpServletResponse response) {
+        String rawRefreshToken = authCookieService.refreshToken(request);
+        authCookieService.clearAuthenticationCookies(response);
+        refreshSessionService.revoke(rawRefreshToken);
+        return ResponseEntity.ok(Map.of("status", "logged_out"));
     }
 }

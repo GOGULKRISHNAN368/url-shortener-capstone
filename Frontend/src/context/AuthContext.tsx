@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { getCurrentUser, logout as logoutApi, type AuthUser } from '../api/auth'
+import { getCurrentUser, logout as logoutApi, notifyLoggedOut, refreshSession, subscribeToAuthEvents, type AuthUser } from '../api/auth'
 import { apiUrl } from '../api/client'
 import { AuthContext } from './authContextValue'
 
@@ -11,10 +11,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function refresh() {
     setIsLoading(true)
     try {
-      setUser(await getCurrentUser())
+      const currentUser = await getCurrentUser()
+      if (currentUser) {
+        setUser(currentUser)
+      } else if (await refreshSession()) {
+        setUser(await getCurrentUser())
+      } else {
+        setUser(null)
+      }
       setError(null)
     } catch (refreshError) {
-      setUser(null)
       setError(refreshError instanceof Error ? refreshError.message : 'Could not restore your Shortly session')
     } finally {
       setIsLoading(false)
@@ -23,7 +29,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void refresh() }, 0)
-    return () => window.clearTimeout(timer)
+    const unsubscribe = subscribeToAuthEvents((event) => {
+      if (event.type === 'logged-out') {
+        setUser(null)
+        setError(null)
+      } else {
+        void getCurrentUser().then((currentUser) => setUser(currentUser)).catch(() => undefined)
+      }
+    })
+    return () => {
+      window.clearTimeout(timer)
+      unsubscribe()
+    }
   }, [])
 
   function login() {
@@ -31,9 +48,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function logout() {
-    await logoutApi()
-    setUser(null)
-    setError(null)
+    try {
+      await logoutApi()
+      setError(null)
+    } catch (logoutError) {
+      setError(logoutError instanceof Error ? logoutError.message : 'Could not log out')
+      throw logoutError
+    } finally {
+      setUser(null)
+      notifyLoggedOut()
+    }
   }
 
   const value = useMemo(() => ({ user, isLoading, error, login, logout, refresh }), [user, isLoading, error])
