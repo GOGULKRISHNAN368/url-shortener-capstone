@@ -6,12 +6,13 @@
 .notification-button:hover, .icon-button:hover { background: #f4f5fa; }
 .notification-button svg, .icon-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 .notification-dot { position: absolute; top: 9px; right: 9px; width: 6px; height: 6px; border: 1px solid #fff; border-radius: 50%; background: #7056e8; }
-.topbar-profile { display: flex; align-items: center; gap: 10px; margin-left: 22px; padding-left: 22px; border-left: 1px solid #eceef4; }
+.topbar-profile { display: flex; align-items: center; gap: 10px; margin-left: 22px; padding: 0 0 0 22px; color: inherit; border: 0; border-left: 1px solid #eceef4; background: transparent; text-align: left; }
 .topbar-profile-copy { display: flex; min-width: 72px; flex-direction: column; gap: 1px; }
 .topbar-profile-copy strong { color: #252a38; font-size: 13px; font-weight: 600; }
 .topbar-profile-copy span { color: #959cad; font-size: 11px; }
 .topbar-profile > svg { width: 16px; height: 16px; fill: none; stroke: #99a0b2; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 .content-wrap { width: min(100%, 1120px); margin: 0 auto; padding: 42px 48px 64px; }
+.profile-picture { object-fit: cover; }
 .profile-header { display: flex; align-items: center; gap: 18px; margin-bottom: 34px; }
 .avatar { display: grid; flex-shrink: 0; place-items: center; color: #fff; font-family: 'Manrope', sans-serif; font-weight: 800; background: linear-gradient(145deg, #9479f2, #5844c9); box-shadow: 0 7px 18px rgba(101, 78, 213, .2); }
 .avatar-small { width: 34px; height: 34px; border-radius: 11px; font-size: 14px; }
@@ -40,6 +41,7 @@ h1 { margin-bottom: 5px; color: #1f2430; font-family: 'Manrope', sans-serif; fon
 .links-list { display: flex; flex-direction: column; gap: 10px; }
 .created-link-message { margin: 14px 0 0; padding: 12px 14px; color: #4d5870; border: 1px solid #dcefe6; border-radius: 10px; background: #f3fbf7; font-size: 12px; }
 .created-link-message a { color: #5f4bc9; font-weight: 600; }
+.route-loading { display: grid; min-height: 100vh; place-items: center; color: #6c50dc; background: #fafafc; font-size: 14px; }
 .mobile-menu { display: none; }
 @media (max-width: 1100px) { .profile-header { align-items: flex-start; flex-wrap: wrap; } .create-link-form { flex-basis: 100%; margin-left: 86px; } }
 @media (max-width: 900px) { .topbar { padding: 0 28px; } .content-wrap { padding: 34px 28px 50px; } }

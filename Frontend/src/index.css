@@ -12,6 +12,7 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
+html { scroll-behavior: smooth; }
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 #root { min-height: 100vh; }

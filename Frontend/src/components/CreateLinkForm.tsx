@@ -1,74 +1,63 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createLink, type CreateLinkResponse } from '../api/links'
+import { validateDestinationUrl } from '../utils/urlValidation'
 import './CreateLinkForm.css'
 
 interface CreateLinkFormProps {
   onCreated: (link: CreateLinkResponse) => void
+  initialDestinationUrl?: string
+  autoSubmitRequestId?: string
+  idempotencyKey?: string
+  onSubmissionStateChange?: (state: 'submitting' | 'success' | 'error', message?: string) => void
 }
 
-const FULL_URL_MESSAGE = 'Enter a full URL starting with https:// or http://.'
-const UNSUPPORTED_SCHEME_MESSAGE = 'Only HTTP and HTTPS links are allowed.'
-
-function validateDestinationUrl(value: string): string | null {
-  const normalizedUrl = value.trim()
-
-  if (!normalizedUrl) {
-    return FULL_URL_MESSAGE
-  }
-
-  const schemeMatch = normalizedUrl.match(/^([a-z][a-z\d+.-]*):/i)
-  if (!schemeMatch) {
-    return FULL_URL_MESSAGE
-  }
-
-  const scheme = schemeMatch[1].toLowerCase()
-  if (scheme !== 'http' && scheme !== 'https') {
-    return UNSUPPORTED_SCHEME_MESSAGE
-  }
-
-  if (!/^https?:\/\//i.test(normalizedUrl)) {
-    return 'Enter a valid HTTP or HTTPS URL.'
-  }
-
-  try {
-    const parsedUrl = new URL(normalizedUrl)
-    if (!parsedUrl.hostname) {
-      return 'Enter a valid HTTP or HTTPS URL.'
-    }
-  } catch {
-    return 'Enter a valid HTTP or HTTPS URL.'
-  }
-
-  return null
-}
-
-export function CreateLinkForm({ onCreated }: CreateLinkFormProps) {
-  const [destinationUrl, setDestinationUrl] = useState('')
+export function CreateLinkForm({ initialDestinationUrl = '', autoSubmitRequestId, idempotencyKey, onSubmissionStateChange, onCreated }: CreateLinkFormProps) {
+  const [destinationUrl, setDestinationUrl] = useState(initialDestinationUrl)
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const submittedAutoRequestRef = useRef<string | null>(null)
+  const activeRequestKeyRef = useRef(idempotencyKey ?? null)
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  const submitLink = useCallback(async () => {
     setError(null)
 
     const validationError = validateDestinationUrl(destinationUrl)
     if (validationError) {
       setError(validationError)
+      onSubmissionStateChange?.('error', validationError)
       return
     }
 
     setIsSubmitting(true)
+    onSubmissionStateChange?.('submitting')
 
     try {
-      const createdLink = await createLink(destinationUrl.trim())
+      const requestKey = activeRequestKeyRef.current ?? crypto.randomUUID()
+      activeRequestKeyRef.current = requestKey
+      const createdLink = await createLink(destinationUrl.trim(), requestKey)
       onCreated(createdLink)
       setDestinationUrl('')
+      activeRequestKeyRef.current = null
+      onSubmissionStateChange?.('success')
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : 'Could not create the short link')
+      const message = submitError instanceof Error ? submitError.message : 'Could not create the short link'
+      setError(message)
+      onSubmissionStateChange?.('error', message)
     } finally {
       setIsSubmitting(false)
     }
+  }, [destinationUrl, onCreated, onSubmissionStateChange])
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void submitLink()
   }
+
+  useEffect(() => {
+    if (!autoSubmitRequestId || !initialDestinationUrl || submittedAutoRequestRef.current === autoSubmitRequestId) return
+    submittedAutoRequestRef.current = autoSubmitRequestId
+    void submitLink()
+  }, [autoSubmitRequestId, initialDestinationUrl, submitLink])
 
   return (
     <form className="create-link-form" onSubmit={handleSubmit}>
@@ -82,6 +71,7 @@ export function CreateLinkForm({ onCreated }: CreateLinkFormProps) {
             value={destinationUrl}
             onChange={(event) => {
               setDestinationUrl(event.target.value)
+              if (!idempotencyKey) activeRequestKeyRef.current = null
               setError(null)
             }}
             placeholder="https://example.com"

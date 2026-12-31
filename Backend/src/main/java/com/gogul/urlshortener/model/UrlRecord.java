@@ -6,5 +6,6 @@ public record UrlRecord(
         long id,
         String originalUrl,
         String shortCode,
-        OffsetDateTime createdAt) {
+        OffsetDateTime createdAt,
+        Long userId) {
 }
