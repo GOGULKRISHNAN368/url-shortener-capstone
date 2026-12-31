@@ -17,6 +17,17 @@ public class ApiExceptionHandler {
         return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
     }
 
+    @ExceptionHandler(UnsafeUrlException.class)
+    public ResponseEntity<Map<String, String>> handleUnsafeUrl(UnsafeUrlException exception) {
+        return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
+    }
+
+    @ExceptionHandler(SafeBrowsingProviderException.class)
+    public ResponseEntity<Map<String, String>> handleSafeBrowsingProvider(SafeBrowsingProviderException exception) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Map.of("message", exception.getMessage()));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleValidation(MethodArgumentNotValidException exception) {
         String message = exception.getBindingResult().getFieldErrors().stream()

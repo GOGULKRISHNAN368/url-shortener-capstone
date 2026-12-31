@@ -2,6 +2,7 @@ package com.gogul.urlshortener.service;
 
 import java.net.URI;
 
+import com.gogul.urlshortener.client.SafeBrowsingLookupClient;
 import com.gogul.urlshortener.dto.CreateLinkResponse;
 import com.gogul.urlshortener.exception.InvalidUrlException;
 import com.gogul.urlshortener.model.UrlRecord;
@@ -15,21 +16,25 @@ public class LinkService {
     private final SnowflakeIdGenerator idGenerator;
     private final Base62Encoder base62Encoder;
     private final UrlRepository urlRepository;
+    private final SafeBrowsingLookupClient safeBrowsingLookupClient;
     private final String shortUrlBaseUrl;
 
     public LinkService(
             SnowflakeIdGenerator idGenerator,
             Base62Encoder base62Encoder,
             UrlRepository urlRepository,
+            SafeBrowsingLookupClient safeBrowsingLookupClient,
             @Value("${app.short-url-base-url:http://localhost:8080/r}") String shortUrlBaseUrl) {
         this.idGenerator = idGenerator;
         this.base62Encoder = base62Encoder;
         this.urlRepository = urlRepository;
+        this.safeBrowsingLookupClient = safeBrowsingLookupClient;
         this.shortUrlBaseUrl = shortUrlBaseUrl.replaceAll("/+$", "");
     }
 
     public CreateLinkResponse createLink(String destinationUrl) {
         String validatedUrl = validateAndNormalize(destinationUrl);
+        safeBrowsingLookupClient.checkSafe(validatedUrl);
         long id = idGenerator.nextId();
         String shortCode = base62Encoder.encode(id);
         UrlRecord savedUrl = urlRepository.save(id, validatedUrl, shortCode);
