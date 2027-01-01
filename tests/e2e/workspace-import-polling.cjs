@@ -81,7 +81,7 @@ async function run() {
         socket.send(JSON.stringify({ id: key, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }))
       })
     }
-    const text = () => evaluate('document.body.innerText')
+    const text = () => evaluate('document.body?.innerText ?? ""')
     await until(async () => (await text()).includes('Could not load API keys.'))
     await evaluate(String.raw`(() => {
       const input = document.querySelector('input[type=file]');

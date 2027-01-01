@@ -22,6 +22,13 @@ public class CorsConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
+        // Match the assignment route before the general API policy.
+        registry.addMapping("/api/campaigns/*/links/*")
+                .allowedOrigins(frontendOrigins)
+                .allowedMethods("PUT", "OPTIONS")
+                .allowedHeaders("Content-Type", "X-XSRF-TOKEN", "Authorization")
+                .allowCredentials(true)
+                .maxAge(3600);
         registry.addMapping("/api/**")
                 .allowedOrigins(frontendOrigins)
                 .allowedMethods("GET", "POST", "OPTIONS")

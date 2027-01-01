@@ -49,6 +49,10 @@ async function request<T>(path:string, method='GET', body?:BodyInit, key?:string
   if (key) headers.set('Idempotency-Key',key)
   const response = await fetch(apiUrl('/api/'+path), {method,body,headers,credentials:'include'})
   if (response.status===401 && retry && await refreshSession()) return request(path,method,body,key,false)
+  if (response.status===401) throw new Error('Your session expired. Sign in again.')
+  if (response.status===403) throw new Error('This change was blocked. Refresh the page and try again. If it continues, contact support.')
+  if (response.status===404 && path.startsWith('campaigns/') && method==='PUT')
+    throw new Error('Campaign or link unavailable. Select a campaign you own and check the exact short code.')
   if (!response.ok) throw new Error(response.status===404 ? 'Check your short code and campaign.' :
     response.status===400 ? 'Check the input format and try again.' : 'Request failed ('+response.status+').')
   const data=await response.text()
@@ -66,6 +70,7 @@ export function WorkspacePage(){
   const [secret,setSecret]=useState('')
   const [busy,setBusy]=useState(false)
   const [message,setMessage]=useState('')
+  const [actionError,setActionError]=useState('')
   const [errors, setErrors] = useState<Partial<Record<Section, string>>>({})
   const [awaitingJobs, setAwaitingJobs] = useState<string[]>([])
   const importsRequest = useRef<Promise<void> | undefined>(undefined)
@@ -119,8 +124,9 @@ export function WorkspacePage(){
   async function action(work:()=>Promise<unknown>, success = 'Updated', after = refresh){
     setBusy(true)
     setMessage('')
+    setActionError('')
     try { await work(); setMessage(success); void after() }
-    catch(e){ setMessage(e instanceof Error ? e.message : 'Please retry.') }
+    catch(e){ setActionError(e instanceof Error ? e.message : 'Please retry.') }
     finally { setBusy(false) }
   }
   return <DashboardLayout><div className="workspace-tools">
@@ -132,6 +138,7 @@ export function WorkspacePage(){
     </details>
     <p>{user?.name} · {user?.email}</p>
     <p role="status">{busy?'Saving…':message}</p>
+    {actionError && <p role="alert">{actionError}</p>}
     <section><h2>Campaigns</h2>
       <p>Group links to compare clicks and visitors across a campaign.</p>
       {errors.campaigns && <p role="alert">Could not load campaigns. {errors.campaigns}</p>}

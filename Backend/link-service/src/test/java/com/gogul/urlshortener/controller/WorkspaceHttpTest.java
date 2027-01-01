@@ -54,6 +54,8 @@ class WorkspaceHttpTest {
     @Autowired JdbcTemplate db;
     @Autowired ObjectMapper json;
     @Autowired JwtTokenService tokens;
+    @Autowired com.gogul.urlshortener.analytics.LinkEvents linkEvents;
+    @Autowired com.gogul.urlshortener.service.RedisRefreshSessionService refreshSessions;
     @Autowired SessionRepository<? extends Session> sessions;
     @Autowired @Qualifier("springSessionRepositoryFilter") Filter sessionFilter;
     @Autowired ServletContext servletContext;
@@ -184,5 +186,116 @@ class WorkspaceHttpTest {
         session.setAttribute("fixture", fixture);
         repository.save(session);
         return session.getId();
+    }
+    private record CampaignUser(long id, String jwt, String csrf) {}
+
+    private CampaignUser campaignUser(HttpClient http) throws Exception {
+        long id = db.queryForObject("INSERT INTO users(google_id,name,email) VALUES(?,?,?) RETURNING id",
+                Long.class, UUID.randomUUID().toString(), "Campaign fixture", UUID.randomUUID()+"@example.invalid");
+        String jwt = tokens.issue(new UserRecord(id, null, null, null, null, null, null, null));
+        var csrf = send(http, "/api/auth/csrf", "shortly_access_token="+jwt, null, null);
+        return new CampaignUser(id, jwt, json.readTree(csrf.body()).get("token").asText());
+    }
+
+    private HttpRequest.Builder campaignRequest(CampaignUser user, String path) {
+        return HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/campaigns"+path))
+                .header("Origin","http://localhost:5173")
+                .header("Cookie","shortly_access_token="+user.jwt()+"; XSRF-TOKEN="+user.csrf())
+                .header("X-XSRF-TOKEN",user.csrf());
+    }
+
+    private long createCampaign(HttpClient client, CampaignUser user, String name) throws Exception {
+        var response=client.send(campaignRequest(user,"").header("Content-Type","application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(java.util.Map.of("name",name))))
+                .build(),HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).isEqualTo(200);
+        return json.readTree(response.body()).get("id").asLong();
+    }
+
+    private void putLink(HttpClient client, HttpRequest.Builder builder, int expected) throws Exception {
+        var result=client.send(builder.PUT(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString());
+        assertThat(result.statusCode()).as("CORS rejection = %s", "Invalid CORS request".equals(result.body())).isEqualTo(expected);
+    }
+
+    private void campaignTotals(HttpClient client, CampaignUser user, long campaign, int links, int clicks, int visitors) throws Exception {
+        var response=client.send(campaignRequest(user,"").GET().build(),HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).isEqualTo(200);
+        for(var row:json.readTree(response.body())) {
+            if(row.get("id").asLong()!=campaign) continue;
+            assertThat(row.get("links").asInt()).isEqualTo(links);
+            assertThat(row.get("clicks").asInt()).isEqualTo(clicks);
+            assertThat(row.get("visitors").asInt()).isEqualTo(visitors);
+            return;
+        }
+        throw new AssertionError("Missing campaign");
+    }
+
+    @Test
+    void campaignAssignment() throws Exception {
+        try(var client=HttpClient.newHttpClient()) {
+            var owner=campaignUser(client);
+            var other=campaignUser(client);
+            long first=createCampaign(client,owner,"Campaign A");
+            long second=createCampaign(client,owner,"Campaign B");
+            long foreign=createCampaign(client,other,"Campaign C");
+            long base=java.util.concurrent.ThreadLocalRandom.current().nextLong(1,Long.MAX_VALUE-3);
+            String code="USr2RFTna"+owner.id();
+            for(int i=0;i<3;i++) db.update("INSERT INTO urls(id,user_id,short_code,original_url) VALUES(?,?,?,?)",
+                    base+i,i==2?other.id():owner.id(),code+i,"https://example.invalid/"+i);
+            for(int i=0;i<5;i++) {
+                int index=i==4?1:0;
+                var click=new com.gogul.urlshortener.analytics.ClickEvent(UUID.randomUUID(),1,base+index,
+                        code+index,java.time.OffsetDateTime.now(),"GET","Fixture",null,java.util.Map.of(),
+                        java.util.List.of("one","one","unknown","two","one").get(i),null,null,null,null);
+                linkEvents.count(click);
+                linkEvents.count(click); // redelivery must not inflate campaign totals
+            }
+            String a="/"+first+"/links/"+code;
+            String b="/"+second+"/links/"+code;
+            campaignTotals(client,owner,first,0,0,0);
+            var preflight = HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/campaigns"+a+0))
+                    .header("Origin","http://localhost:5173")
+                    .header("Access-Control-Request-Method","PUT")
+                    .header("Access-Control-Request-Headers","x-xsrf-token")
+                    .method("OPTIONS",HttpRequest.BodyPublishers.noBody()).build();
+            assertThat(client.send(preflight,HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(200);
+            putLink(client,campaignRequest(owner,a+0),200);
+            putLink(client,campaignRequest(owner,a+0),200);
+            campaignTotals(client,owner,first,1,4,2);
+            putLink(client,campaignRequest(owner,a+1),200);
+            campaignTotals(client,owner,first,2,5,2);
+            putLink(client,campaignRequest(owner,b+0),200);
+            campaignTotals(client,owner,first,1,1,1);
+            campaignTotals(client,owner,second,1,4,2);
+            putLink(client,campaignRequest(owner,a+9),404);
+            putLink(client,campaignRequest(owner,a+2),404);
+            putLink(client,campaignRequest(owner,"/"+foreign+"/links/"+code+0),404);
+            putLink(client,campaignRequest(owner,a+0).setHeader("Cookie","XSRF-TOKEN="+owner.csrf()),401);
+            putLink(client,campaignRequest(owner,a+0).setHeader("X-XSRF-TOKEN","invalid"),403);
+            putLink(client,campaignRequest(owner,a+0).setHeader("Origin","https://untrusted.invalid"),403);
+            try(var fresh=HttpClient.newHttpClient()){
+                campaignTotals(fresh,owner,second,1,4,2);
+                var members=fresh.send(campaignRequest(owner,"/"+second+"/links").GET().build(),HttpResponse.BodyHandlers.ofString());
+                assertThat(json.readTree(members.body()).get(0).get("short_code").asText()).isEqualTo(code+0);
+            }
+            var moves=IntStream.range(0,8).mapToObj(i->client.sendAsync(campaignRequest(owner,(i%2==0?a:b)+0)
+                    .PUT(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.discarding())).toList();
+            for(var move:moves) assertThat(move.get(15,TimeUnit.SECONDS).statusCode()).isEqualTo(200);
+            assertThat(db.queryForList("SELECT campaign_id FROM campaign_links WHERE link_id=?",Long.class,base))
+                    .hasSize(1).allMatch(id->id==first || id==second);
+            if ("yes".equals(System.getenv("SHORTLY_CAMPAIGN_BROWSER"))) {
+                var browser = new ProcessBuilder("node", "../../tests/e2e/campaign-assignment.cjs")
+                        .redirectOutput(ProcessBuilder.Redirect.INHERIT)
+                        .redirectError(ProcessBuilder.Redirect.INHERIT).start();
+                try (var input = browser.getOutputStream()) {
+                    input.write((port+"\n"+owner.jwt()+"\n"+refreshSessions.create(owner.id()).rawToken()+"\n"+code+0)
+                            .getBytes(StandardCharsets.UTF_8));
+                }
+                try {
+                    assertThat(browser.waitFor(60, TimeUnit.SECONDS)).isTrue();
+                    assertThat(browser.exitValue()).isZero();
+                } finally { browser.destroy(); }
+            }
+        }
     }
 }
