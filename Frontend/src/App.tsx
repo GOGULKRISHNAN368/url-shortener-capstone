@@ -1,8 +1,12 @@
+import { PreviewPage } from './pages/PreviewPage'
 import type { ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { useAuth } from './context/useAuth'
 import { DashboardPage } from './pages/DashboardPage'
+import { WorkspacePage } from './pages/WorkspacePage'
+import { MyLinksPage } from './pages/MyLinksPage'
+import { AnalyticsPage } from './pages/AnalyticsPage'
 import { AuthPage } from './pages/AuthPage'
 import { LandingPage } from './pages/LandingPage'
 
@@ -10,7 +14,11 @@ function App() {
   return (
     <BrowserRouter><AuthProvider><Routes>
       <Route path="/" element={<PublicLandingRoute />} />
+      <Route path="/preview/:code" element={<PreviewPage />} />
       <Route path="/auth" element={<AuthPage />} />
+      <Route path="/dashboard/tools" element={<ProtectedRoute><WorkspacePage /></ProtectedRoute>} />
+      <Route path="/dashboard/links" element={<ProtectedRoute><MyLinksPage /></ProtectedRoute>} />
+      <Route path="/dashboard/analytics" element={<ProtectedRoute><AnalyticsPage /></ProtectedRoute>} />
       <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes></AuthProvider></BrowserRouter>

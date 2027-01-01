@@ -53,11 +53,13 @@ public class SecurityConfig {
                 .exceptionHandling(exceptions -> exceptions
                         .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), apiRequestMatcher()))
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/oauth2/**", "/login/**", "/r/**", "/error", "/api/auth/csrf").permitAll()
+                        .requestMatchers("/oauth2/**", "/login/**", "/r/**", "/{shortCode}", "/error", "/api/auth/csrf").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/refresh", "/api/auth/logout").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
                         .requestMatchers("/api/links", "/api/links/**").authenticated()
-                        .anyRequest().permitAll())
+                        .requestMatchers("/api/analytics", "/api/analytics/**").authenticated()
+                        .anyRequest().denyAll())
                 .oauth2Login(oauth -> oauth
                         .successHandler(authenticationSuccessHandler)
                         .failureHandler(authenticationFailureHandler))

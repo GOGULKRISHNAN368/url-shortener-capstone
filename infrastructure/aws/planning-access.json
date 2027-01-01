@@ -1,0 +1,30 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadSelectedCachePolicies",
+      "Effect": "Allow",
+      "Action": "cloudfront:GetCachePolicy",
+      "Resource": [
+        "arn:aws:cloudfront::426527705034:cache-policy/658327ea-f89d-4fab-a63d-7e88639e58f6",
+        "arn:aws:cloudfront::426527705034:cache-policy/4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
+      ]
+    },
+    {
+      "Sid": "ReadSelectedOriginRequestPolicy",
+      "Effect": "Allow",
+      "Action": "cloudfront:GetOriginRequestPolicy",
+      "Resource": "arn:aws:cloudfront::426527705034:origin-request-policy/b689b0a8-53d0-40ab-baf2-68738e2966ac"
+    },
+    {
+      "Sid": "ReadMumbaiCapacity",
+      "Effect": "Allow",
+      "Action": "servicequotas:GetServiceQuota",
+      "Resource": [
+        "arn:aws:servicequotas:ap-south-1:426527705034:fargate/L-3032A538",
+        "arn:aws:servicequotas:ap-south-1:426527705034:vpc/L-F678F1CE",
+        "arn:aws:servicequotas:ap-south-1:426527705034:ec2/L-1216C47A"
+      ]
+    }
+  ]
+}

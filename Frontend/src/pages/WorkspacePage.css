@@ -1,0 +1,9 @@
+.workspace-tools { max-width: 890px; margin: auto; color: #241839; overflow-wrap: anywhere; }
+.workspace-tools section { padding: clamp(16px,4vw,30px); border: 1px solid #e9e2f7; border-radius: 20px; background: white; margin-block: 18px; }
+.workspace-tools h2 { margin-top: 0; font-size: 1.2rem; }
+.workspace-tools p { line-height: 1.6; color: #595270; margin: 12px 0; }
+.workspace-tools form { display:flex; gap: 10px; flex-wrap:wrap; margin-block: 16px; }
+.workspace-tools :is(button,input,select) { padding: 11px 15px; border-radius: 10px; border:1px solid #d9d1ea; font:inherit; min-width:0; max-width:100%; }
+.workspace-tools button { background:#6439ce; color:white; border:0; cursor:pointer; }
+.workspace-tools button:disabled { opacity:.55; cursor:wait; }
+.workspace-tools a { color:#5932ae; text-decoration: underline; }

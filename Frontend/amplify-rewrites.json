@@ -1,0 +1,42 @@
+[
+  {
+    "source": "/api/<*>",
+    "target": "https://qmfotpqr6k.execute-api.ap-south-1.amazonaws.com/api/<*>",
+    "status": "200"
+  },
+  {
+    "source": "/oauth2/<*>",
+    "target": "https://qmfotpqr6k.execute-api.ap-south-1.amazonaws.com/oauth2/<*>",
+    "status": "200"
+  },
+  {
+    "source": "/login/<*>",
+    "target": "https://qmfotpqr6k.execute-api.ap-south-1.amazonaws.com/login/<*>",
+    "status": "200"
+  },
+  {
+    "source": "/r/<*>",
+    "target": "https://qmfotpqr6k.execute-api.ap-south-1.amazonaws.com/r/<*>",
+    "status": "200"
+  },
+  {
+    "source": "/auth",
+    "target": "/index.html",
+    "status": "200"
+  },
+  {
+    "source": "/preview/<*>",
+    "target": "/index.html",
+    "status": "200"
+  },
+  {
+    "source": "/dashboard",
+    "target": "/index.html",
+    "status": "200"
+  },
+  {
+    "source": "/dashboard/<*>",
+    "target": "/index.html",
+    "status": "200"
+  }
+]

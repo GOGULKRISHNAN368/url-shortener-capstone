@@ -1,0 +1,124 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CreateShortlyHttpApi",
+      "Effect": "Allow",
+      "Action": "apigateway:POST",
+      "Resource": [
+        "arn:aws:apigateway:ap-south-1::/v2/apis",
+        "arn:aws:apigateway:ap-south-1::/apis"
+      ]
+    },
+    {
+      "Sid": "ReadAndUpdateShortlyApi",
+      "Effect": "Allow",
+      "Action": [
+        "apigateway:GET",
+        "apigateway:PATCH"
+      ],
+      "Resource": [
+        "arn:aws:apigateway:ap-south-1::/apis",
+        "arn:aws:apigateway:ap-south-1::/apis/*",
+        "arn:aws:apigateway:ap-south-1::/apis/*/routes/*",
+        "arn:aws:apigateway:ap-south-1::/apis/*/integrations/*",
+        "arn:aws:apigateway:ap-south-1::/apis/*/stages/*",
+        "arn:aws:apigateway:ap-south-1::/v2/apis",
+        "arn:aws:apigateway:ap-south-1::/v2/apis/*",
+        "arn:aws:apigateway:ap-south-1::/v2/apis/*/routes/*",
+        "arn:aws:apigateway:ap-south-1::/v2/apis/*/integrations/*",
+        "arn:aws:apigateway:ap-south-1::/v2/apis/*/stages/*"
+      ]
+    },
+    {
+      "Sid": "CreateShortlyApiComponents",
+      "Effect": "Allow",
+      "Action": "apigateway:POST",
+      "Resource": [
+        "arn:aws:apigateway:ap-south-1::/apis/*/routes",
+        "arn:aws:apigateway:ap-south-1::/apis/*/integrations",
+        "arn:aws:apigateway:ap-south-1::/apis/*/stages",
+        "arn:aws:apigateway:ap-south-1::/v2/apis/*/routes",
+        "arn:aws:apigateway:ap-south-1::/v2/apis/*/integrations",
+        "arn:aws:apigateway:ap-south-1::/v2/apis/*/stages"
+      ]
+    },
+    {
+      "Sid": "TagShortlyApiResources",
+      "Effect": "Allow",
+      "Action": "apigateway:TagResource",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1"
+        }
+      }
+    },
+    {
+      "Sid": "CreateShortlyApiTags",
+      "Effect": "Allow",
+      "Action": "apigateway:POST",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1"
+        }
+      }
+    },
+    {
+      "Sid": "CreateShortlyVpcLink",
+      "Effect": "Allow",
+      "Action": "apigateway:POST",
+      "Resource": "arn:aws:apigateway:ap-south-1::/vpclinks"
+    },
+    {
+      "Sid": "ReadAndUpdateShortlyVpcLink",
+      "Effect": "Allow",
+      "Action": [
+        "apigateway:GET",
+        "apigateway:PATCH"
+      ],
+      "Resource": [
+        "arn:aws:apigateway:ap-south-1::/vpclinks",
+        "arn:aws:apigateway:ap-south-1::/vpclinks/*"
+      ]
+    },
+    {
+      "Sid": "InspectShortlyVpc",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:DescribeVpcs",
+        "ec2:DescribeSubnets",
+        "ec2:DescribeSecurityGroups",
+        "ec2:DescribeNetworkInterfaces",
+        "ec2:DescribeTags"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1"
+        }
+      }
+    },
+    {
+      "Sid": "CreateApiGatewayServiceLinkedRole",
+      "Effect": "Allow",
+      "Action": "iam:CreateServiceLinkedRole",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "iam:AWSServiceName": "ops.apigateway.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "ReadApiGatewayQuotas",
+      "Effect": "Allow",
+      "Action": [
+        "servicequotas:ListServiceQuotas",
+        "servicequotas:GetServiceQuota"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

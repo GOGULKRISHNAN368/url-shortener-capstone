@@ -1,0 +1,61 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DiscoverShortlyLogGroups",
+      "Effect": "Allow",
+      "Action": "logs:DescribeLogGroups",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1"
+        }
+      }
+    },
+    {
+      "Sid": "DiscoverShortlyLogStreams",
+      "Effect": "Allow",
+      "Action": "logs:DescribeLogStreams",
+      "Resource": [
+        "arn:aws:logs:ap-south-1:426527705034:log-group:/shortly/analytics:*",
+        "arn:aws:logs:ap-south-1:426527705034:log-group:/shortly/link:*",
+        "arn:aws:logs:ap-south-1:426527705034:log-group:/shortly/redirect:*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1"
+        }
+      }
+    },
+    {
+      "Sid": "ReadShortlyLogEvents",
+      "Effect": "Allow",
+      "Action": "logs:GetLogEvents",
+      "Resource": [
+        "arn:aws:logs:ap-south-1:426527705034:log-group:/shortly/analytics:log-stream:*",
+        "arn:aws:logs:ap-south-1:426527705034:log-group:/shortly/link:log-stream:*",
+        "arn:aws:logs:ap-south-1:426527705034:log-group:/shortly/redirect:log-stream:*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1"
+        }
+      }
+    },
+    {
+      "Sid": "FilterShortlyLogGroups",
+      "Effect": "Allow",
+      "Action": "logs:FilterLogEvents",
+      "Resource": [
+        "arn:aws:logs:ap-south-1:426527705034:log-group:/shortly/analytics:*",
+        "arn:aws:logs:ap-south-1:426527705034:log-group:/shortly/link:*",
+        "arn:aws:logs:ap-south-1:426527705034:log-group:/shortly/redirect:*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-south-1"
+        }
+      }
+    }
+  ]
+}

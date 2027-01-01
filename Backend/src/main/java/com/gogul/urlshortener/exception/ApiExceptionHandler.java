@@ -59,4 +59,14 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(Map.of("message", "Authentication is temporarily unavailable. Please retry."));
     }
+
+    @ExceptionHandler(InvalidAnalyticsRangeException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidAnalyticsRange(InvalidAnalyticsRangeException exception) {
+        return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
+    }
+
+    @ExceptionHandler(AnalyticsLinkNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleAnalyticsLinkNotFound(AnalyticsLinkNotFoundException exception) {
+        return ResponseEntity.notFound().build();
+    }
 }

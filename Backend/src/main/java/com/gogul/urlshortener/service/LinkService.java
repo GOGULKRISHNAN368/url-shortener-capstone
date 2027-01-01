@@ -5,14 +5,18 @@ import java.util.List;
 
 import com.gogul.urlshortener.client.SafeBrowsingLookupClient;
 import com.gogul.urlshortener.dto.CreateLinkResponse;
+import com.gogul.urlshortener.dto.LinkPageResponse;
 import com.gogul.urlshortener.exception.IdempotencyConflictException;
 import com.gogul.urlshortener.exception.InvalidUrlException;
 import com.gogul.urlshortener.model.UrlRecord;
+import com.gogul.urlshortener.model.LinkListRecord;
 import com.gogul.urlshortener.repository.LinkCreationRequestRepository;
 import com.gogul.urlshortener.repository.UrlRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -23,6 +27,7 @@ public class LinkService {
     private final UrlRepository urlRepository;
     private final LinkCreationRequestRepository linkCreationRequestRepository;
     private final SafeBrowsingLookupClient safeBrowsingLookupClient;
+    private final UrlCacheService urlCacheService;
     private final String shortUrlBaseUrl;
 
     public LinkService(
@@ -31,12 +36,14 @@ public class LinkService {
             UrlRepository urlRepository,
             SafeBrowsingLookupClient safeBrowsingLookupClient,
             LinkCreationRequestRepository linkCreationRequestRepository,
+            UrlCacheService urlCacheService,
             @Value("${app.short-url-base-url:http://localhost:8080/r}") String shortUrlBaseUrl) {
         this.idGenerator = idGenerator;
         this.base62Encoder = base62Encoder;
         this.urlRepository = urlRepository;
         this.safeBrowsingLookupClient = safeBrowsingLookupClient;
         this.linkCreationRequestRepository = linkCreationRequestRepository;
+        this.urlCacheService = urlCacheService;
         this.shortUrlBaseUrl = shortUrlBaseUrl.replaceAll("/+$", "");
     }
 
@@ -74,12 +81,33 @@ public class LinkService {
                     .orElseThrow(() -> new IllegalStateException("The concurrent idempotent link record is missing"));
         }
 
+        invalidateAfterCommit(shortCode);
+
         return toResponse(savedUrl);
     }
 
     @Transactional(readOnly = true)
     public List<CreateLinkResponse> findLinksForUser(long userId) {
         return urlRepository.findByUserId(userId).stream().map(this::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public LinkPageResponse findLinksForUser(long userId, int page, int size, String search, String sort) {
+        int safeSize = Math.min(Math.max(1, size), 100);
+        int safePage = Math.min(Math.max(0, page), Integer.MAX_VALUE / safeSize);
+        String safeSearch = search == null ? "" : search.trim();
+        String safeSort = switch (sort == null ? "newest" : sort) {
+            case "oldest" -> sort;
+            default -> "newest";
+        };
+        long totalElements = urlRepository.countByUserId(userId, safeSearch);
+        int totalPages = (int) Math.ceil(totalElements / (double) safeSize);
+        int offset = safePage * safeSize;
+        List<CreateLinkResponse> content = safePage >= totalPages && totalPages > 0
+                ? List.of()
+                : urlRepository.findPageByUserId(userId, safeSearch, safeSort, safeSize, offset)
+                        .stream().map(this::toResponse).toList();
+        return new LinkPageResponse(content, totalElements, safePage, safeSize, totalPages);
     }
 
     private CreateLinkResponse toResponse(UrlRecord urlRecord) {
@@ -89,6 +117,11 @@ public class LinkService {
                 urlRecord.shortCode(),
                 shortUrlBaseUrl + "/" + urlRecord.shortCode(),
                 urlRecord.createdAt());
+    }
+
+    private CreateLinkResponse toResponse(LinkListRecord link) {
+        return new CreateLinkResponse(link.id(), link.originalUrl(), link.shortCode(), shortUrlBaseUrl + "/" + link.shortCode(),
+                link.createdAt(), link.totalClicks(), link.uniqueVisitors());
     }
 
     private String validateAndNormalize(String destinationUrl) {
@@ -108,5 +141,18 @@ public class LinkService {
         } catch (IllegalArgumentException exception) {
             throw new InvalidUrlException("destinationUrl must be a valid HTTP or HTTPS URL");
         }
+    }
+
+    private void invalidateAfterCommit(String shortCode) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            urlCacheService.invalidate(shortCode);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                urlCacheService.invalidate(shortCode);
+            }
+        });
     }
 }

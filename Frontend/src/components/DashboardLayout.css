@@ -1,0 +1,6 @@
+.sidebar-backdrop { display: none; }
+.notification-button:disabled { cursor: not-allowed; opacity: .65; }
+@media (max-width: 720px) {
+  .sidebar-backdrop { position: fixed; z-index: 10; inset: 0; display: block; border: 0; background: rgba(27, 25, 46, .25); }
+  .sidebar.sidebar-open { position: fixed; z-index: 11; top: 0; bottom: 0; left: 0; display: flex; width: min(82vw, 280px); box-shadow: 18px 0 38px rgba(37, 31, 78, .15); }
+}

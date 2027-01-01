@@ -2,6 +2,7 @@ package com.gogul.urlshortener.controller;
 
 import com.gogul.urlshortener.dto.CreateLinkRequest;
 import com.gogul.urlshortener.dto.CreateLinkResponse;
+import com.gogul.urlshortener.dto.LinkPageResponse;
 import com.gogul.urlshortener.exception.InvalidIdempotencyKeyException;
 import com.gogul.urlshortener.service.LinkService;
 import jakarta.validation.Valid;
@@ -15,8 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/api/links")
@@ -41,8 +41,13 @@ public class LinkController {
     }
 
     @GetMapping
-    public List<CreateLinkResponse> listLinks(@AuthenticationPrincipal Jwt jwt) {
-        return linkService.findLinksForUser(currentUserId(jwt));
+    public LinkPageResponse listLinks(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "") String search,
+            @RequestParam(defaultValue = "newest") String sort) {
+        return linkService.findLinksForUser(currentUserId(jwt), page, size, search, sort);
     }
 
     private long currentUserId(Jwt jwt) {
