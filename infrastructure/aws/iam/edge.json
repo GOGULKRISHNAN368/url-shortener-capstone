@@ -1,0 +1,219 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:CreateBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::shortly-broker-*",
+        "arn:aws:s3:::shortly-demo-*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:LocationConstraint": "ap-south-1"
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetBucketLocation",
+        "s3:GetBucketTagging",
+        "s3:PutBucketTagging",
+        "s3:GetBucketPublicAccessBlock",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:ListBucket",
+        "s3:GetBucketPolicy",
+        "s3:GetBucketAcl",
+        "s3:GetBucketCORS",
+        "s3:GetBucketWebsite",
+        "s3:GetBucketVersioning",
+        "s3:GetBucketLogging",
+        "s3:GetBucketNotification",
+        "s3:GetBucketRequestPayment",
+        "s3:GetAccelerateConfiguration",
+        "s3:GetReplicationConfiguration",
+        "s3:GetLifecycleConfiguration",
+        "s3:GetEncryptionConfiguration",
+        "s3:GetBucketObjectLockConfiguration",
+        "s3:GetBucketOwnershipControls"
+      ],
+      "Resource": [
+        "arn:aws:s3:::shortly-broker-*",
+        "arn:aws:s3:::shortly-demo-*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "426527705034"
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutBucketPolicy"
+      ],
+      "Resource": "arn:aws:s3:::shortly-demo-*",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "426527705034"
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject"
+      ],
+      "Resource": "arn:aws:s3:::shortly-demo-*/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "426527705034"
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::shortly-broker-*/broker.tgz",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "426527705034",
+          "s3:x-amz-server-side-encryption": "AES256"
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:CreateDistribution",
+        "cloudfront:CreateOriginAccessControl",
+        "cloudfront:GetOriginAccessControl",
+        "cloudfront:GetOriginAccessControlConfig",
+        "cloudfront:ListOriginAccessControls",
+        "cloudfront:ListDistributions",
+        "cloudfront:ListCachePolicies",
+        "cloudfront:ListOriginRequestPolicies"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:CreateFunction",
+        "cloudfront:DescribeFunction",
+        "cloudfront:GetFunction",
+        "cloudfront:PublishFunction",
+        "cloudfront:UpdateFunction"
+      ],
+      "Resource": "arn:aws:cloudfront::426527705034:function/shortly-routes"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:GetDistribution",
+        "cloudfront:GetDistributionConfig",
+        "cloudfront:ListTagsForResource",
+        "cloudfront:TagResource"
+      ],
+      "Resource": "arn:aws:cloudfront::426527705034:distribution/*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:CreateInvalidation",
+        "cloudfront:GetInvalidation"
+      ],
+      "Resource": "arn:aws:cloudfront::426527705034:distribution/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Project": "Shortly"
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "budgets:ViewBudget",
+        "budgets:ModifyBudget"
+      ],
+      "Resource": "arn:aws:budgets::426527705034:budget/shortly-account-cost"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListRolePolicies",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListInstanceProfilesForRole"
+      ],
+      "Resource": [
+        "arn:aws:iam::426527705034:role/shortly-link-execution",
+        "arn:aws:iam::426527705034:role/shortly-analytics-execution",
+        "arn:aws:iam::426527705034:role/shortly-redirect-execution",
+        "arn:aws:iam::426527705034:role/shortly-init-execution",
+        "arn:aws:iam::426527705034:role/shortly-kafka"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetInstanceProfile",
+        "iam:CreateInstanceProfile",
+        "iam:TagInstanceProfile",
+        "iam:AddRoleToInstanceProfile"
+      ],
+      "Resource": "arn:aws:iam::426527705034:instance-profile/shortly-kafka"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "iam:PassRole"
+      ],
+      "Resource": [
+        "arn:aws:iam::426527705034:role/shortly-link-execution",
+        "arn:aws:iam::426527705034:role/shortly-analytics-execution",
+        "arn:aws:iam::426527705034:role/shortly-redirect-execution",
+        "arn:aws:iam::426527705034:role/shortly-init-execution"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "ecs-tasks.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "iam:PassRole"
+      ],
+      "Resource": "arn:aws:iam::426527705034:role/shortly-kafka",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "ec2.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "ReadSelectedCachePolicies",
+      "Effect": "Allow",
+      "Action": "cloudfront:GetCachePolicy",
+      "Resource": [
+        "arn:aws:cloudfront::426527705034:cache-policy/658327ea-f89d-4fab-a63d-7e88639e58f6",
+        "arn:aws:cloudfront::426527705034:cache-policy/4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
+      ]
+    },
+    {
+      "Sid": "ReadSelectedOriginRequestPolicy",
+      "Effect": "Allow",
+      "Action": "cloudfront:GetOriginRequestPolicy",
+      "Resource": "arn:aws:cloudfront::426527705034:origin-request-policy/b689b0a8-53d0-40ab-baf2-68738e2966ac"
+    }
+  ]
+}

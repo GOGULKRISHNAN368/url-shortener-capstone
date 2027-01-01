@@ -1,0 +1,40 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CreateTaggedVpcOrigin",
+      "Effect": "Allow",
+      "Action": "cloudfront:CreateVpcOrigin",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Project": "Shortly",
+          "aws:RequestTag/Environment": "demo"
+        }
+      }
+    },
+    {
+      "Sid": "ReadAndTagOrigin",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:GetVpcOrigin",
+        "cloudfront:ListTagsForResource",
+        "cloudfront:TagResource"
+      ],
+      "Resource": "arn:aws:cloudfront::426527705034:vpcorigin/*"
+    },
+    {
+      "Sid": "ProvisionShortlySecrets",
+      "Effect": "Allow",
+      "Action": [
+        "secretsmanager:CreateSecret",
+        "secretsmanager:TagResource",
+        "secretsmanager:DescribeSecret",
+        "secretsmanager:GetResourcePolicy",
+        "secretsmanager:PutSecretValue",
+        "secretsmanager:ListSecretVersionIds"
+      ],
+      "Resource": "arn:aws:secretsmanager:ap-south-1:426527705034:secret:shortly/demo/*"
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadFreePlan",
+      "Effect": "Allow",
+      "Action": ["freetier:GetAccountPlanState", "freetier:GetFreeTierUsage"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DiscoverRegionalHostingApps",
+      "Effect": "Allow",
+      "Action": "amplify:ListApps",
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "ap-south-1"}}
+    },
+    {
+      "Sid": "CreateTaggedHostingApp",
+      "Effect": "Allow",
+      "Action": "amplify:CreateApp",
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "ap-south-1", "aws:RequestTag/Project": "Shortly", "aws:RequestTag/Component": "frontend"}}
+    },
+    {
+      "Sid": "TagShortlyFrontendResources",
+      "Effect": "Allow",
+      "Action": "amplify:TagResource",
+      "Resource": "arn:aws:amplify:ap-south-1:426527705034:apps/*",
+      "Condition": {
+        "StringEquals": {"aws:RequestTag/Project": "Shortly", "aws:RequestTag/Component": "frontend"},
+        "ForAllValues:StringEquals": {"aws:TagKeys": ["Project", "Component"]},
+        "StringEqualsIfExists": {"aws:ResourceTag/Project": "Shortly", "aws:ResourceTag/Component": "frontend"}
+      }
+    },
+    {
+      "Sid": "ReadAndConfigureShortlyRewrites",
+      "Effect": "Allow",
+      "Action": ["amplify:GetApp", "amplify:UpdateApp", "amplify:ListBranches"],
+      "Resource": "arn:aws:amplify:ap-south-1:426527705034:apps/*",
+      "Condition": {"StringEquals": {"aws:ResourceTag/Project": "Shortly", "aws:ResourceTag/Component": "frontend"}}
+    },
+    {
+      "Sid": "CreateTaggedMainBranch",
+      "Effect": "Allow",
+      "Action": "amplify:CreateBranch",
+      "Resource": "arn:aws:amplify:ap-south-1:426527705034:apps/*/branches/main",
+      "Condition": {"StringEquals": {"aws:RequestTag/Project": "Shortly", "aws:RequestTag/Component": "frontend"}}
+    },
+    {
+      "Sid": "DeployStaticArchiveToShortlyMain",
+      "Effect": "Allow",
+      "Action": "amplify:GetBranch",
+      "Resource": "arn:aws:amplify:ap-south-1:426527705034:apps/*/branches/main",
+      "Condition": {"StringEquals": {"aws:ResourceTag/Project": "Shortly", "aws:ResourceTag/Component": "frontend"}}
+    },
+    {
+      "Sid": "UploadAndReleaseShortlyMain",
+      "Effect": "Allow",
+      "Action": ["amplify:CreateDeployment", "amplify:StartDeployment"],
+      "Resource": [
+        "arn:aws:amplify:ap-south-1:426527705034:apps/d35mfyjhi8emb8/branches/main",
+        "arn:aws:amplify:ap-south-1:426527705034:apps/d35mfyjhi8emb8/branches/main/deployments/*",
+        "arn:aws:amplify:ap-south-1:426527705034:apps/d35mfyjhi8emb8/branches/main/jobs/*"
+      ]
+    },
+    {
+      "Sid": "ReadMainDeploymentStatus",
+      "Effect": "Allow",
+      "Action": "amplify:GetJob",
+      "Resource": "arn:aws:amplify:ap-south-1:426527705034:apps/d35mfyjhi8emb8/branches/main/jobs/*"
+    }
+  ]
+}

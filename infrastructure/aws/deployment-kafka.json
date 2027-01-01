@@ -1,0 +1,164 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ec2:RunInstances"
+      ],
+      "Resource": [
+        "arn:aws:ec2:ap-south-1::image/ami-0c471f8bbadcf708b",
+        "arn:aws:ec2:ap-south-1:426527705034:volume/*",
+        "arn:aws:ec2:ap-south-1:426527705034:network-interface/*",
+        "arn:aws:ec2:ap-south-1:426527705034:subnet/*",
+        "arn:aws:ec2:ap-south-1:426527705034:security-group/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ec2:RunInstances"
+      ],
+      "Resource": "arn:aws:ec2:ap-south-1:426527705034:instance/*",
+      "Condition": {
+        "StringEquals": {
+          "ec2:InstanceType": "t3.small",
+          "ec2:InstanceProfile": "arn:aws:iam::426527705034:instance-profile/shortly-kafka",
+          "ec2:MetadataHttpTokens": "required",
+          "aws:RequestTag/Project": "Shortly",
+          "aws:RequestTag/Environment": "demo"
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ec2:CreateVpcEndpoint"
+      ],
+      "Resource": "arn:aws:ec2:ap-south-1:426527705034:vpc-endpoint/*",
+      "Condition": {
+        "StringEquals": {
+          "ec2:VpceServiceName": "com.amazonaws.ap-south-1.s3",
+          "aws:RequestTag/Project": "Shortly"
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ec2:CreateVpcEndpoint"
+      ],
+      "Resource": [
+        "arn:aws:ec2:ap-south-1:426527705034:vpc/*",
+        "arn:aws:ec2:ap-south-1:426527705034:route-table/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ec2:CreateTags"
+      ],
+      "Resource": [
+        "arn:aws:ec2:ap-south-1:426527705034:volume/*",
+        "arn:aws:ec2:ap-south-1:426527705034:network-interface/*",
+        "arn:aws:ec2:ap-south-1:426527705034:vpc-endpoint/*",
+        "arn:aws:ec2:ap-south-1:426527705034:instance/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "ec2:CreateAction": [
+            "RunInstances",
+            "CreateVpcEndpoint"
+          ]
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ec2:AuthorizeSecurityGroupEgress"
+      ],
+      "Resource": "arn:aws:ec2:ap-south-1:426527705034:security-group/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Project": "Shortly"
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListRolePolicies",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListInstanceProfilesForRole"
+      ],
+      "Resource": "arn:aws:iam::426527705034:role/shortly-kafka"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateInstanceProfile",
+        "iam:TagInstanceProfile",
+        "iam:GetInstanceProfile",
+        "iam:AddRoleToInstanceProfile"
+      ],
+      "Resource": "arn:aws:iam::426527705034:instance-profile/shortly-kafka"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "iam:PassRole"
+      ],
+      "Resource": "arn:aws:iam::426527705034:role/shortly-kafka",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "ec2.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:CreateBucket"
+      ],
+      "Resource": "arn:aws:s3:::shortly-broker-*",
+      "Condition": {
+        "StringEquals": {
+          "s3:LocationConstraint": "ap-south-1"
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetBucketLocation",
+        "s3:GetBucketTagging",
+        "s3:PutBucketTagging",
+        "s3:GetBucketPublicAccessBlock",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:ListBucket"
+      ],
+      "Resource": "arn:aws:s3:::shortly-broker-*",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "426527705034"
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::shortly-broker-*/broker.tgz",
+      "Condition": {
+        "StringEquals": {
+          "s3:ResourceAccount": "426527705034",
+          "s3:x-amz-server-side-encryption": "AES256"
+        }
+      }
+    }
+  ]
+}

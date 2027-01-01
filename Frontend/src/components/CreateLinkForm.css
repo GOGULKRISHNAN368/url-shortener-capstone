@@ -1,0 +1,11 @@
+.create-link-form { width: min(100%, 470px); margin-left: auto; }
+.create-link-form > label { display: block; margin-bottom: 6px; color: #71798c; font-size: 11px; font-weight: 600; }
+.create-link-controls { display: flex; align-items: flex-start; gap: 8px; }
+.create-link-input-group { min-width: 0; flex: 1; }
+.create-link-controls input { width: 100%; min-width: 0; height: 40px; padding: 0 12px; color: #303645; border: 1px solid #e3e5ec; border-radius: 9px; outline: 0; background: #fff; font-size: 12px; }
+.create-link-controls input:focus { border-color: #a69be8; box-shadow: 0 0 0 3px #f1efff; }
+.create-link-controls input:disabled, .create-link-controls button:disabled { cursor: wait; opacity: .7; }
+.create-link-form .primary-button { white-space: nowrap; }
+.create-link-form .primary-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 2; }
+.create-link-error { margin: 6px 0 0; color: #bd4d5d; font-size: 11px; line-height: 1.4; }
+@media (max-width: 720px) { .create-link-form { width: 100%; margin-left: 0; } .create-link-controls { align-items: stretch; flex-direction: column; } .create-link-controls input { width: 100%; } .create-link-form .primary-button { justify-content: center; } }

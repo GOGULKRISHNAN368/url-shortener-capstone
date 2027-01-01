@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+**/client_secret*.json
+**/*.pem
+**/*.key
+**/.terraform/
+*.tfstate*
+*.tfvars
+*.tfplan
+**/target/

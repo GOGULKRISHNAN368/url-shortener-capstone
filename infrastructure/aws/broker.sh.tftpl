@@ -1,0 +1,60 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+useradd --system --home-dir /opt/shortly --shell /sbin/nologin kafka
+install -d -m 750 -o root -g kafka /opt/shortly
+cd /opt/shortly
+for i in {1..12}; do
+  aws s3 cp --region ap-south-1 s3://${bucket}/broker.tgz broker.tgz --only-show-errors && break
+  sleep 5
+done
+echo "${sha}  broker.tgz" | sha256sum -c -
+tar -xzf broker.tgz --no-same-owner
+export JAVA_HOME=/opt/shortly/jdk
+cat > server.properties <<'PROPERTIES'
+process.roles=broker,controller
+node.id=1
+controller.quorum.voters=1@127.0.0.1:9093
+controller.listener.names=CONTROLLER
+listeners=CLIENT://${ip}:9096,CONTROLLER://127.0.0.1:9093,INTERNAL://127.0.0.1:9094
+advertised.listeners=CLIENT://${ip}:9096,INTERNAL://127.0.0.1:9094
+listener.security.protocol.map=CLIENT:SASL_SSL,CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT
+inter.broker.listener.name=INTERNAL
+sasl.enabled.mechanisms=PLAIN
+ssl.keystore.type=PKCS12
+ssl.keystore.location=/opt/shortly/server.p12
+log.dirs=/var/lib/shortly
+offsets.topic.replication.factor=1
+transaction.state.log.replication.factor=1
+transaction.state.log.min.isr=1
+default.replication.factor=1
+auto.create.topics.enable=false
+log.retention.hours=24
+log.retention.bytes=536870912
+log.segment.bytes=67108864
+PROPERTIES
+cat credentials.properties >> server.properties
+chgrp -R kafka kafka jdk server.p12 server.properties
+chmod -R g+rX kafka jdk
+chmod 640 server.properties server.p12
+install -d -m 700 -o kafka -g kafka /var/lib/shortly
+install -d -o kafka -g kafka /opt/shortly/kafka/logs
+export KAFKA_HEAP_OPTS="-Xms256m -Xmx512m"
+runuser -u kafka -- env JAVA_HOME="$JAVA_HOME" KAFKA_HEAP_OPTS="$KAFKA_HEAP_OPTS" kafka/bin/kafka-storage.sh format -t "$(kafka/bin/kafka-storage.sh random-uuid)" -c server.properties
+cat > /etc/systemd/system/shortly-kafka.service <<'UNIT'
+[Unit]
+After=network-online.target
+[Service]
+User=kafka
+WorkingDirectory=/opt/shortly
+Environment=JAVA_HOME=/opt/shortly/jdk
+Environment="KAFKA_HEAP_OPTS=-Xms256m -Xmx512m"
+ExecStart=/opt/shortly/kafka/bin/kafka-server-start.sh /opt/shortly/server.properties
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now shortly-kafka
