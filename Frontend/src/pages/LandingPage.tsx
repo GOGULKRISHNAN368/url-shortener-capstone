@@ -4,6 +4,7 @@ import { LandingNavbar } from '../components/landing/LandingNavbar'
 import { LandingUrlForm } from '../components/landing/LandingUrlForm'
 import { analyticsData } from '../data/analyticsPreview'
 import { faqs, featureCards, useCases } from '../data/landingContent'
+import campaignPhoto from '../assets/sunday-run-club.jpg'
 import './LandingPage.css'
 
 export function LandingPage() {
@@ -19,64 +20,134 @@ export function LandingPage() {
       <LandingNavbar onGetStarted={focusShortener} />
       <main>
         <section className="hero-section">
-          <div className="hero-glow hero-glow-one" /><div className="hero-glow hero-glow-two" /><div className="hero-grid" />
-          <div className="hero-content">
-            <div className="hero-copy"><span className="hero-pill"><span className="pill-dot" /> A clearer way to share</span><h1>Make every link<br /><em>mean more.</em></h1><p>Shorten long URLs, create memorable links, and discover how your audience engages with every click.</p><div className="hero-proof"><span className="proof-avatars"><i>G</i><i>S</i><i>A</i></span><span>Built for the links you share every day</span></div></div>
+          <div className="hero-copy">
+            <h1>Make every link<br /><em>easy to share.</em></h1>
+            <p>Turn long URLs into short links and QR codes. Track clicks and update destinations in one place.</p>
             <LandingUrlForm inputRef={inputRef} />
           </div>
-          <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" /><div className="hero-link-doodle"><span>https://</span><b>shortly</b><i>/a8xK</i></div>
+          <figure className="campaign-example">
+            <img src={campaignPhoto} alt="Sunday Run Club poster showing a memorable short link and a QR code" fetchPriority="high" />
+            <figcaption><LinkIcon /> Example campaign <span>Sunday Run Club</span></figcaption>
+          </figure>
         </section>
-        <LogoStrip />
-        <section className="section features-section" id="features"><SectionIntro eyebrow="THE SHORTLY TOOLKIT" title="Everything you need to manage your links." detail="Simple tools for creating, protecting and organizing the links that keep your work moving." /><div className="feature-bento">{featureCards.map((card) => <FeatureCard key={card.title} {...card} />)}</div></section>
+        <section className="section features-section" id="features" aria-label="Features">
+          {featureCards.map(({ kind, title, description }) => (
+            <article key={kind}>
+              <FeatureIcon kind={kind} />
+              <h2>{title}</h2>
+              <p>{description}</p>
+            </article>
+          ))}
+        </section>
         <AnalyticsShowcase />
         <HowItWorks />
         <UseCaseCarousel />
         <SecuritySection />
         <FaqSection />
-        <section className="final-cta"><div className="cta-spark cta-spark-one">✦</div><div className="cta-spark cta-spark-two">＋</div><div className="cta-inner"><span className="section-eyebrow light">YOUR NEXT LINK STARTS HERE</span><h2>Ready to make your<br /><em>links work harder?</em></h2><p>Start with one link. Build a clearer sharing habit from there.</p><button className="light-button" type="button" onClick={focusShortener}>Shorten your first link <ArrowIcon /></button></div></section>
+        <section className="final-cta">
+          <h2>Have a link to share?</h2>
+          <button type="button" onClick={focusShortener}>Shorten your first link <ArrowIcon /></button>
+        </section>
       </main>
       <LandingFooter />
     </div>
   )
 }
 
-function LogoStrip() { return <div className="logo-strip"><span>For the links behind your</span><div><b>campaigns</b><b>content</b><b>community</b><b>ideas</b></div></div> }
+function SectionIntro({ eyebrow, title }: { eyebrow: string; title: string }) {
+  return <div className="section-intro"><span className="section-eyebrow">{eyebrow}</span><h2>{title}</h2></div>
+}
 
-function SectionIntro({ eyebrow, title, detail }: { eyebrow: string; title: string; detail: string }) { return <div className="section-intro"><span className="section-eyebrow">{eyebrow}</span><h2>{title}</h2><p>{detail}</p></div> }
-
-interface FeatureCardProps { eyebrow: string; title: string; description: string; kind: string; size: string; comingSoon?: boolean }
-function FeatureCard({ eyebrow, title, description, kind, size, comingSoon }: FeatureCardProps) { return <article className={`feature-card feature-${size} feature-${kind}`}><div className="feature-copy"><span className="feature-eyebrow">{eyebrow}{comingSoon && <small>Coming soon</small>}</span><h3>{title}</h3><p>{description}</p></div><FeatureVisual kind={kind} /></article> }
-
-function FeatureVisual({ kind }: { kind: string }) {
-  if (kind === 'shortener') return <div className="visual-shortener"><div className="long-url">https://brand.example.com/collections/launch-summer-2026</div><div className="visual-arrow">↓</div><div className="short-url"><span className="mini-mark"><LinkIcon /></span> shortly.to/launch <span className="mini-copy">⌘</span></div><div className="spark-dot dot-a" /><div className="spark-dot dot-b" /></div>
-  if (kind === 'qr') return <div className="visual-phone"><div className="phone-top" /><div className="phone-screen"><QrGraphic /><span>Scan to share</span></div></div>
-  if (kind === 'analytics') return <div className="visual-analytics"><div className="mini-chart-heading"><span>Clicks over time</span><b>+24.8%</b></div><ChartGraphic /><div className="mini-stats"><span><b>5,842</b> total clicks</span><span><b>3,916</b> visitors</span></div></div>
-  if (kind === 'custom') return <div className="visual-custom"><span>shortly.to/</span><strong>your-brand</strong><span className="availability">✓ Available</span></div>
-  if (kind === 'security') return <div className="visual-security"><div className="shield"><ShieldIcon /><span>✓</span></div><div className="security-line"><i /><span>Destination checked</span></div><div className="security-line muted"><i /><span>Safe to share</span></div></div>
-  return <div className="visual-management"><div className="management-row heading"><span /><span /><span /></div><div className="management-row"><i /><b>Summer launch</b><em>shortly.to/a8xK</em></div><div className="management-row"><i /><b>Community update</b><em>shortly.to/m2Qp</em></div><div className="management-row"><i /><b>Event registration</b><em>shortly.to/7kLm</em></div></div>
+function FeatureIcon({ kind }: { kind: typeof featureCards[number]['kind'] }) {
+  switch (kind) {
+    case 'shortener': return <LinkIcon />
+    case 'analytics': return <ChartIcon />
+    case 'security': return <ShieldIcon />
+    case 'qr': return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v7h-4M14 21h.1"/></svg>
+    case 'bulk': return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v4h16v-4M12 16V3m-5 5 5-5 5 5"/></svg>
+    case 'management': return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L17 3l4 4L9 19zM14 6l4 4M14 20h7"/></svg>
+  }
 }
 
 function AnalyticsShowcase() {
   const [range, setRange] = useState<keyof typeof analyticsData>('30')
   const data = analyticsData[range]
-  return <section className="analytics-section" id="analytics"><div className="analytics-layout"><div className="analytics-copy"><span className="section-eyebrow">SAMPLE ANALYTICS PREVIEW</span><h2>See the story behind every click.</h2><p>When analytics arrive in Shortly, you’ll see more than a number. You’ll see the momentum, channels and audiences that make a link matter.</p><div className="analytics-points"><span><i /> Clicks over time</span><span><i /> Device distribution</span><span><i /> Top-performing links</span></div></div><div className="analytics-window"><div className="window-bar"><span><i /><i /><i /></span><b>Link performance</b><small>Sample preview</small></div><div className="analytics-filters">{(['7', '30', '90'] as const).map((item) => <button key={item} className={range === item ? 'active' : ''} type="button" onClick={() => setRange(item)}>Last {item} days</button>)}</div><div className="analytics-metric-grid"><Metric label="Total clicks" value={data.clicks} change={data.change} /><Metric label="Unique visitors" value={data.visitors} change="+16.1%" /></div><div className="analytics-chart-card"><div className="chart-card-heading"><span>Clicks over time</span><strong>{data.change}</strong></div><ChartGraphic points={data.points} /><div className="chart-labels"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div></div><div className="analytics-bottom"><div><span className="mini-label">Top link</span><b>Summer launch</b><small>shortly.to/a8xK</small></div><div><span className="mini-label">Top device</span><b>Mobile <em>68%</em></b><small>Desktop 24% · Other 8%</small></div></div></div></div></section>
+  return (
+    <section className="analytics-section" id="analytics">
+      <div className="analytics-layout">
+        <div>
+          <SectionIntro eyebrow="Click analytics" title="Did people open your link?" />
+          <p>See when clicks pick up after a newsletter goes out or a poster goes up. Compare your most popular links and check which devices people use.</p>
+          <a href="#shorten">Create a short link <ArrowIcon /></a>
+        </div>
+        <div className="campaign-report">
+          <div className="report-heading"><b>Link performance</b><small>Sample data</small></div>
+          <div className="report-range">
+            {(['7', '30', '90'] as const).map((item) => (
+              <button key={item} aria-pressed={range === item} type="button" onClick={() => setRange(item)}>Last {item} days</button>
+            ))}
+          </div>
+          <div className="report-metrics">
+            <Metric label="Total clicks" value={data.clicks} change={data.change} />
+            <Metric label="Estimated visitors" value={data.visitors} change="+16.1%" />
+          </div>
+          <div className="report-plot">
+            <span>Clicks over time</span>
+            <ChartGraphic points={data.points} />
+            <div><span>{range} days ago</span><span>Today</span></div>
+          </div>
+          <div className="report-metrics">
+            <div>Top link<b>Sunday Run Club</b><small>short.ly/runclub</small></div>
+            <div>Top device<b>Mobile · 68%</b><small>Desktop 24% · Other 8%</small></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
 }
 
-function Metric({ label, value, change }: { label: string; value: string; change: string }) { return <div className="analytics-metric"><span>{label}</span><strong>{value}</strong><small>{change} <b>vs. previous period</b></small></div> }
+function Metric({ label, value, change }: { label: string; value: string; change: string }) {
+  return <div>{label}<strong>{value}</strong><small><em>{change}</em> vs. previous period</small></div>
+}
 
-function HowItWorks() { const steps = [['01', 'Create', 'Paste your destination and generate a short link.', 'paste'], ['02', 'Share', 'Share your link across social media, email and messaging.', 'share'], ['03', 'Analyze', 'Discover how your audience interacts with your links.', 'analyze']] as const; return <section className="section steps-section" id="how-it-works"><SectionIntro eyebrow="A LITTLE LESS FRICTION" title="From long link to clear insights." detail="Three simple moves between the thing you want to share and the people who matter." /><div className="steps-grid">{steps.map(([number, title, copy, icon]) => <article className="step-card" key={number}><span className="step-number">{number}</span><StepIcon kind={icon} /><h3>{title}</h3><p>{copy}</p>{number !== '03' && <span className="step-connector">→</span>}</article>)}</div></section> }
-function StepIcon({ kind }: { kind: string }) { if (kind === 'paste') return <div className="step-icon step-paste"><span>https://</span><b>shortly.to</b></div>; if (kind === 'share') return <div className="step-icon step-share"><ShareIcon /><i /><i /><i /></div>; return <div className="step-icon step-analyze"><ChartIcon /></div> }
+function HowItWorks() {
+  return (
+    <section className="section steps-section" id="how-it-works">
+      <SectionIntro eyebrow="How it works" title="From a signup form to a street poster" />
+      <ol>
+        <li><LinkIcon /><h3>Shorten the signup URL</h3><p>Paste the registration address and sign in to save your new link.</p></li>
+        <li><ShareIcon /><h3>Share it in print and online</h3><p>Copy the link into your newsletter and download a QR code for the poster.</p></li>
+        <li><ChartIcon /><h3>Check the response</h3><p>Open Analytics to see how many clicks the link received in the days before the event.</p></li>
+      </ol>
+    </section>
+  )
+}
 
-function UseCaseCarousel() { const [active, setActive] = useState(0); const touchStartRef = useRef<number | null>(null); const visibleOffset = `translateX(-${active * 310}px)`; function previous() { setActive((current) => Math.max(0, current - 1)) } function next() { setActive((current) => Math.min(useCases.length - 1, current + 1)) } return <section className="section use-case-section" id="use-cases"><div className="carousel-heading"><SectionIntro eyebrow="MADE FOR REAL SHARING" title="Built for the way you share." detail="A flexible link layer for the work, communities and moments that move your audience." /><div className="carousel-controls"><button type="button" aria-label="Previous use case" onClick={previous} disabled={active === 0}>←</button><button type="button" aria-label="Next use case" onClick={next} disabled={active === useCases.length - 1}>→</button></div></div><div className="carousel-viewport" tabIndex={0} onKeyDown={(event) => { if (event.key === 'ArrowLeft') previous(); if (event.key === 'ArrowRight') next() }} onTouchStart={(event) => { touchStartRef.current = event.touches[0]?.clientX ?? null }} onTouchEnd={(event) => { if (touchStartRef.current === null) return; const touchEnd = event.changedTouches[0]?.clientX; if (touchEnd === undefined) return; const distance = touchEnd - touchStartRef.current; if (distance > 40) previous(); if (distance < -40) next(); touchStartRef.current = null }}><div className="carousel-track" style={{ transform: visibleOffset }}>{useCases.map((useCase) => <article className={`use-case-card use-case-${useCase.accent}`} key={useCase.category}><div className="use-case-art"><UseCaseArt icon={useCase.icon} /></div><span className="case-badge">{useCase.category}</span><h3>{useCase.title}</h3><p>{useCase.detail}</p><a href="#shorten">Explore use case <ArrowIcon /></a></article>)}</div></div><div className="carousel-dots">{useCases.map((useCase, index) => <button key={useCase.category} className={index === active ? 'active' : ''} type="button" aria-label={`Show ${useCase.category}`} onClick={() => setActive(index)} />)}</div></section> }
+function UseCaseCarousel() { const [active, setActive] = useState(0); const touchStartRef = useRef<number | null>(null); const visibleOffset = `translateX(calc(-${active} * (var(--case-width) + 16px)))`; function previous() { setActive((current) => Math.max(0, current - 1)) } function next() { setActive((current) => Math.min(useCases.length - 1, current + 1)) } return <section className="section use-case-section" id="use-cases"><div className="carousel-heading"><SectionIntro eyebrow="Solutions" title="Where short links come in handy" /><div className="carousel-controls"><button type="button" aria-label="Previous use case" onClick={previous} disabled={active === 0}>←</button><button type="button" aria-label="Next use case" onClick={next} disabled={active === useCases.length - 1}>→</button></div></div><div className="carousel-viewport" tabIndex={0} onKeyDown={(event) => { if (event.key === 'ArrowLeft') previous(); if (event.key === 'ArrowRight') next() }} onTouchStart={(event) => { touchStartRef.current = event.touches[0]?.clientX ?? null }} onTouchEnd={(event) => { if (touchStartRef.current === null) return; const touchEnd = event.changedTouches[0]?.clientX; if (touchEnd === undefined) return; const distance = touchEnd - touchStartRef.current; if (distance > 40) previous(); if (distance < -40) next(); touchStartRef.current = null }}><div className="carousel-track" style={{ transform: visibleOffset }}>{useCases.map((useCase) => <article className="use-case-card" key={useCase.category}><div className="use-case-art"><UseCaseArt icon={useCase.icon} /></div><span className="case-badge">{useCase.category}</span><h3>{useCase.title}</h3><p>{useCase.detail}</p><a href="#shorten">Shorten a link <ArrowIcon /></a></article>)}</div></div><div className="carousel-dots">{useCases.map((useCase, index) => <button key={useCase.category} className={index === active ? 'active' : ''} type="button" aria-label={`Show ${useCase.category}`} onClick={() => setActive(index)} />)}</div></section> }
 
-function SecuritySection() { return <section className="security-section" id="security"><div className="security-visual"><div className="security-orbit orbit-a" /><div className="security-orbit orbit-b" /><div className="security-card-main"><div className="big-shield"><ShieldIcon /><span>✓</span></div><b>Destination checked</b><small>shortly.to/a8xK</small><div className="safe-badge">Protected by Shortly safety checks</div></div><div className="security-float security-float-one">HTTPS <span>✓</span></div><div className="security-float security-float-two">Malware scan <span>✓</span></div></div><div className="security-copy"><span className="section-eyebrow">LINK SECURITY</span><h2>Make safer sharing part of every link.</h2><p>Shortly validates every destination and checks for known threats before a link is saved. It’s a thoughtful safety layer for the links you put into the world.</p><div className="security-list"><span><CheckIcon /> HTTP and HTTPS validation</span><span><CheckIcon /> Known phishing detection</span><span><CheckIcon /> Known malware detection</span><span><CheckIcon /> Destination URL validation</span></div><small className="security-note">No safety tool can guarantee protection from every threat. Always use your judgment when sharing online.</small></div></section> }
 
-function FaqSection() { const [open, setOpen] = useState(0); return <section className="section faq-section" id="faq"><SectionIntro eyebrow="QUESTIONS, ANSWERED" title="A clearer link starts with clarity." detail="Everything you need to know about the Shortly workflow today—and where it is headed next." /><div className="faq-list">{faqs.map(([question, answer], index) => <div className={`faq-item${open === index ? ' open' : ''}`} key={question}><button type="button" aria-expanded={open === index} onClick={() => setOpen(open === index ? -1 : index)}><span>{question}</span><i>+</i></button>{open === index && <p>{answer}</p>}</div>)}</div></section> }
+function SecuritySection() {
+  return (
+    <section className="section security-section" id="security">
+      <div>
+        <SectionIntro eyebrow="Link security" title="Checks before you share" />
+        <p>Shortly validates each destination and checks for known threats before saving a new link.</p>
+        <small>No safety check can catch every threat. Only open links you trust.</small>
+      </div>
+      <ul>
+        <li><CheckIcon /> HTTP and HTTPS address validation</li>
+        <li><CheckIcon /> Known phishing sites</li>
+        <li><CheckIcon /> Known malware sources</li>
+      </ul>
+    </section>
+  )
+}
 
-function LandingFooter() { return <footer className="landing-footer"><div className="footer-top"><a className="landing-brand footer-brand" href="#top"><span className="brand-symbol"><LinkIcon /></span><span>shortly<span className="brand-dot">.</span></span></a><p>Make every link mean more.<br />A simpler way to share what matters.</p><div className="footer-links"><div><b>Product</b><a href="#features">Features</a><a href="#analytics">Analytics preview</a><a href="#security">Link security</a></div><div><b>Resources</b><a href="#how-it-works">How it works</a><a href="#faq">FAQ</a><Link to="/dashboard">Dashboard</Link></div><div><b>Help</b><a href="mailto:hello@shortly.local">Contact us</a><a href="#top">Back to top ↑</a></div></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Shortly. Built for better sharing.</span><span>Privacy · Terms</span></div></footer> }
+function FaqSection() { const [open, setOpen] = useState(0); return <section className="section faq-section" id="faq"><SectionIntro eyebrow="FAQ" title="Common questions" /><div className="faq-list">{faqs.map(([question, answer], index) => <div className={`faq-item${open === index ? ' open' : ''}`} key={question}><button type="button" aria-expanded={open === index} onClick={() => setOpen(open === index ? -1 : index)}><span>{question}</span><i>+</i></button>{open === index && <p>{answer}</p>}</div>)}</div></section> }
 
-function ChartGraphic({ points = [34, 45, 39, 58, 49, 72, 64] }: { points?: readonly number[] }) { const path = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${index * (100 / (points.length - 1))} ${100 - point}`).join(' '); return <svg className="chart-graphic" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#a991ff" stopOpacity=".32" /><stop offset="1" stopColor="#a991ff" stopOpacity="0" /></linearGradient></defs><path className="chart-area" d={`${path} L 100 100 L 0 100 Z`} /><path className="chart-line" d={path} /></svg> }
-function QrGraphic() { return <div className="qr-graphic"><i /><i /><i /><b /><b /><b /></div> }
+function LandingFooter() { return <footer className="landing-footer"><div className="footer-top"><a className="landing-brand footer-brand" href="#top"><span className="brand-symbol"><LinkIcon /></span><span>shortly<span className="brand-dot">.</span></span></a><p>Short links, QR codes and click analytics.</p><div className="footer-links"><div><b>Product</b><a href="#features">Features</a><a href="#analytics">Analytics preview</a><a href="#security">Link security</a></div><div><b>Resources</b><a href="#how-it-works">How it works</a><a href="#faq">FAQ</a><Link to="/dashboard">Dashboard</Link></div><div><b>Help</b><a href="mailto:hello@shortly.local">Contact us</a><a href="#top">Back to top ↑</a></div></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Shortly.</span><span>Privacy · Terms</span></div></footer> }
+
+function ChartGraphic({ points = [34, 45, 39, 58, 49, 72, 64] }: { points?: readonly number[] }) { const path = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${index * (100 / (points.length - 1))} ${100 - point}`).join(' '); return <svg className="chart-graphic" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#264ed5" stopOpacity=".32" /><stop offset="1" stopColor="#264ed5" stopOpacity="0" /></linearGradient></defs><path className="chart-area" d={`${path} L 100 100 L 0 100 Z`} /><path className="chart-line" d={path} /></svg> }
 function UseCaseArt({ icon }: { icon: string }) { return <div className={`case-art-icon case-art-${icon}`}>{icon === 'megaphone' ? <MegaphoneIcon /> : icon === 'bag' ? <BagIcon /> : icon === 'book' ? <BookIcon /> : icon === 'calendar' ? <CalendarIcon /> : icon === 'spark' ? <SparkIcon /> : <StoreIcon />}</div> }
 function LinkIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07.07l2-2a5 5 0 0 0-7.07-7.07l-1.15 1.15M14 11a5 5 0 0 0-7.07-.07l-2 2A5 5 0 0 0 12 20l1.15-1.15" /></svg> }
 function ArrowIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg> }

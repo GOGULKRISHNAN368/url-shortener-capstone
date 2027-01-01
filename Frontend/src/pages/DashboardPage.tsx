@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { listLinks, type CreateLinkResponse } from '../api/links'
 import { getAnalyticsOverview, type AnalyticsOverview } from '../api/analytics'
@@ -8,6 +8,7 @@ import { DashboardLayout } from '../components/DashboardLayout'
 import { LinkCard } from '../components/LinkCard'
 import type { LinkItem } from '../data/links'
 import { clearPendingLink, readPendingLink, savePendingLink, type PendingLink } from '../utils/pendingLink'
+import { useVisiblePolling } from '../utils/useVisiblePolling'
 import '../App.css'
 import './DashboardPage.css'
 import './MyLinksPage.css'
@@ -23,6 +24,7 @@ export function DashboardPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [analyticsSummary, setAnalyticsSummary] = useState<AnalyticsOverview | null>(null)
+  const [revision, setRevision] = useState(0)
   const [pendingLink, setPendingLink] = useState<PendingLink | null>(() => {
     const storedPending = readPendingLink()
     if (!routeState?.pendingUrl || !routeState.pendingRequestId) return storedPending
@@ -31,26 +33,29 @@ export function DashboardPage() {
       : { url: routeState.pendingUrl, requestId: routeState.pendingRequestId, status: 'pending' }
   })
 
-  function fetchRecentLinks() {
-    void listLinks({ page: 0, size: 5, sort: 'newest' })
-      .then((page) => { setLinks(page.content.map(toLinkItem)); setTotalLinks(page.totalElements) })
-      .catch((error) => setLoadError(error instanceof Error ? error.message : 'Could not load your links'))
-      .finally(() => setIsLoading(false))
-  }
-
-  useEffect(() => { fetchRecentLinks() }, [])
-
-  useEffect(() => {
+  const fetchRecentLinks = useVisiblePolling(async (signal) => {
     const to = new Date().toISOString().slice(0, 10)
     const fromDate = new Date(); fromDate.setUTCDate(fromDate.getUTCDate() - 29)
-    void getAnalyticsOverview(fromDate.toISOString().slice(0, 10), to)
-      .then(setAnalyticsSummary)
-      .catch(() => setAnalyticsSummary(null))
-  }, [])
+    const [recent, summary] = await Promise.allSettled([
+      listLinks({ page: 0, size: 5, sort: 'newest' }, signal),
+      getAnalyticsOverview(fromDate.toISOString().slice(0, 10), to, undefined, signal),
+    ])
+    if (signal.aborted) return
+    if (recent.status === 'fulfilled') {
+      setLinks(recent.value.content.map(toLinkItem))
+      setTotalLinks(recent.value.totalElements)
+      setLoadError(null)
+    } else {
+      setLoadError(recent.reason instanceof Error ? recent.reason.message : 'Could not load your links')
+    }
+    if (summary.status === 'fulfilled') setAnalyticsSummary(summary.value)
+    setIsLoading(false)
+  }, { queryKey: String(revision) })
 
   function handleCreatedLink(createdLink: CreateLinkResponse) {
     setLinks((currentLinks) => [toLinkItem(createdLink), ...currentLinks].slice(0, 5))
     setTotalLinks((count) => count + 1)
+    setRevision((value) => value + 1)
     clearPendingLink()
     setPendingLink(null)
   }
@@ -68,7 +73,7 @@ export function DashboardPage() {
     <DashboardLayout>
       <section className="profile-header" aria-labelledby="welcome-heading">
         <ProfileAvatar name={user.name} picture={user.profilePicture} />
-        <div className="profile-copy"><p className="eyebrow">Personal workspace</p><h1 id="welcome-heading">Good morning, {user.name.split(' ')[0]} <span aria-hidden="true">👋</span></h1><p>Keep your favorite links organized and ready to share.</p></div>
+        <div className="profile-copy"><p className="eyebrow">Overview</p><h1 id="welcome-heading">Welcome, {user.name.split(' ')[0]}</h1><p>Keep your favorite links organized and ready to share.</p></div>
         <CreateLinkForm initialDestinationUrl={pendingLink?.url} autoSubmitRequestId={pendingLink?.status === 'pending' ? pendingLink.requestId : undefined} idempotencyKey={pendingLink?.requestId} onSubmissionStateChange={handleSubmissionStateChange} onCreated={handleCreatedLink} />
       </section>
       <section className="stats-grid" aria-label="Link overview">

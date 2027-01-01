@@ -1,30 +1,84 @@
-.link-card { position: relative; display: flex; min-height: 116px; align-items: center; gap: 14px; padding: 15px 16px; border: 1px solid #eef0f4; border-radius: 11px; background: #fff; transition: border-color .2s, box-shadow .2s; }
-.link-card:hover { border-color: #ded9fa; box-shadow: 0 5px 18px rgba(39, 33, 83, .05); }
-.link-favicon { display: grid; width: 42px; height: 42px; flex-shrink: 0; place-items: center; border-radius: 11px; color: #6b58cf; background: #f0edff; }
-.link-favicon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
-.link-details { min-width: 230px; flex: 1; }
-.link-title-row { display: flex; align-items: center; gap: 9px; }
-.link-title-row h3 { margin: 0; color: #303645; font-size: 13px; font-weight: 600; }
-.category-badge { padding: 3px 7px; color: #735bd3; border-radius: 4px; background: #f1eeff; font-size: 9px; font-weight: 600; }
-.short-url { display: block; width: fit-content; max-width: 100%; margin: 5px 0 3px; overflow: hidden; color: #634ed0; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.short-url:hover { color: #4933b6; }
-.destination { display: block; max-width: 100%; overflow: hidden; color: #8b92a2; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.destination:hover { color: #5f4bc9; }
-.link-description { margin: 5px 0 0; color: #a0a6b3; font-size: 10px; }
-.link-metrics { display: flex; min-width: 145px; flex-direction: column; gap: 7px; color: #a0a6b3; font-size: 10px; }
-.click-count { display: flex; align-items: center; gap: 5px; color: #8991a1; font-weight: 500; }
-.click-count svg { width: 14px; height: 14px; fill: none; stroke: #8991a1; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; }
-.link-actions { display: flex; align-items: center; gap: 2px; margin-left: 4px; }
-.link-actions button, .link-action-button { display: grid; width: 30px; height: 30px; place-items: center; padding: 0; color: #a4aab7; border: 0; border-radius: 7px; background: transparent; text-decoration: none; }
-.link-actions button:hover, .link-action-button:hover { color: #6250ce; background: #f4f2ff; }
-.link-actions button:focus-visible, .link-action-button:focus-visible, .more-menu button:focus-visible { outline: 2px solid #8b77e7; outline-offset: 2px; }
-.link-actions svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; }
-.more-actions { position: relative; }
-.more-menu { position: absolute; z-index: 2; top: 35px; right: 0; width: 176px; padding: 5px; border: 1px solid #e7e4f1; border-radius: 9px; background: #fff; box-shadow: 0 10px 24px rgba(39, 33, 83, .12); }
-.more-menu button { display: flex; width: 100%; justify-content: space-between; padding: 8px; color: #737b8c; border: 0; background: transparent; font-size: 11px; text-align: left; }
-.more-menu button:disabled { cursor: not-allowed; opacity: .65; }
-.more-menu button span { color: #a9aeb9; font-size: 9px; }
-.copy-status { position: absolute; right: 16px; bottom: -25px; z-index: 1; margin: 0; padding: 5px 8px; border-radius: 6px; background: #fff; box-shadow: 0 4px 14px rgba(39, 33, 83, .1); font-size: 10px; }
-.copy-status.copied { color: #258c65; }
-.copy-status.failed { color: #ba4f61; }
-@media (max-width: 760px) { .link-card { align-items: flex-start; flex-wrap: wrap; gap: 11px; padding: 14px; } .link-details { min-width: calc(100% - 58px); } .link-metrics { min-width: auto; flex: 1; margin-left: 53px; } .link-actions { margin-left: 0; } }
+.links-list { container-type: inline-size }
+.link-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 42px minmax(0,1fr) minmax(140px,auto) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 0;
+  border-top: 1px solid var(--rule);
+  color: var(--ink);
+  font-size: 14px;
+}
+.link-favicon { display: grid; place-items: center; width: 42px; height: 42px; color: var(--accent); background: var(--tint) }
+.link-card :is(button,a,.link-favicon,.click-count) > svg {
+  width: 18px; height: 18px; fill: none; stroke: currentColor;
+  stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7;
+}
+.link-card .link-favicon svg { width: 22px; height: 22px }
+.link-title-row { display: flex; align-items: center; gap: 10px; margin-bottom: 5px }
+.link-title-row h3, .link-card .destination, .short-url span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
+.link-title-row h3 { margin: 0; font-size: 15px }
+.link-title-row span { flex: none; font-size: 12px; color: var(--quiet); border-left: 1px solid var(--rule); padding-left: 10px }
+.link-card .short-url { display: flex; color: var(--accent); font-weight: 500; width: fit-content; max-width: 100%; text-decoration: none }
+.short-url b { flex: none; max-width: 70%; overflow-wrap: anywhere }
+.link-card .destination { display: block; margin-top: 4px; color: var(--quiet); font-size: 13px; text-decoration: none }
+.link-card :is(.short-url,.destination):hover { text-decoration: underline }
+.link-metrics { display: grid; gap: 5px; font-size: 12px; color: var(--quiet) }
+.click-count { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 14px; font-weight: 600 }
+.link-actions { display: flex; align-items: center; gap: 4px }
+.link-card :where(button,.link-action-button,.more-menu a) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  text-decoration: none; color: var(--quiet); background: white;
+  border: 0; border-radius: 8px; padding: 0 10px; min-height: 38px; font: inherit;
+}
+.link-actions > button:not(.qr-trigger),.link-action-button,.more-actions > button { width: 38px }
+.link-actions .qr-trigger { border: 1px solid var(--rule); font-weight: 600; color: var(--ink); margin-inline: 4px }
+.link-card :where(.link-actions button,.link-action-button,.more-menu a):is(:hover,[aria-expanded=true]) { color: var(--accent); background: var(--tint) }
+.more-actions { position: relative }
+.more-menu { position: absolute; z-index: 4; right: 0; top: calc(100% + 6px); padding: 6px; width: 214px; background: white; border: 1px solid var(--rule) }
+.more-menu.above { top: auto; bottom: calc(100% + 6px) }
+.link-card .more-menu :is(a,button) { width: 100%; justify-content: flex-start; gap: 12px; font-size: 14px; min-height: 40px }
+.link-card .more-menu .remove-link { color: #ae223a }
+.link-card .more-menu .remove-link:hover { background: #fff0f3 }
+.qr-dialog {
+  width: min(390px,calc(100vw - 28px)); max-height: 92dvh; padding: clamp(14px,5vw,22px);
+  border-radius: 16px; border: 1px solid var(--rule); color: var(--ink);
+  box-shadow: 0 24px 72px #11172e38;
+}
+.qr-dialog::backdrop { background: #10173280 }
+.qr-dialog header,.qr-dialog label { display: flex; align-items: center; gap: 10px; font-weight: 600 }
+.qr-dialog header { justify-content: space-between }
+.qr-dialog header h2 { margin: 0; font-size: 21px }
+.qr-dialog header button { font: 24px/1 Arial,sans-serif; width: 38px }
+.qr-dialog p { margin: 0; color: var(--quiet) }
+.qr-preview { background: white; border: 1px solid var(--rule); width: fit-content; max-width: 100%; margin: 20px auto 12px; border-radius: 12px }
+.qr-preview svg { display: block; width: min(256px,100%); height: auto; border-radius: inherit }
+.qr-dialog .qr-address { text-align: center; color: var(--ink); overflow-wrap: anywhere; font-size: 13px; line-height: 1.5 }
+.qr-dialog label { margin: 20px 0 16px; border-top: 1px solid var(--rule); padding-top: 16px }
+.qr-dialog label span { width: 18px; height: 18px; border-radius: 50%; margin-left: auto }
+.qr-dialog select { border: 1px solid var(--rule); border-radius: 7px; padding: 8px; font-weight: 500; background: white }
+.link-card .qr-download,.link-card .link-editor button[type=submit] { background: var(--accent); color: white; font-weight: 600 }
+.link-card .qr-download { width: 100%; min-height: 44px }
+.link-card .qr-download:hover,.link-editor button:hover { filter: brightness(.94) }
+.link-editor { grid-column: 1/-1; display: flex; flex-wrap: wrap; align-items: end; gap: 10px; background: var(--canvas); padding: 14px; border-radius: 10px }
+.link-editor :is(label,p) { flex: 1 1 260px; margin: 0; overflow-wrap: anywhere; align-self: center }
+.link-editor input { display: block; width: 100%; padding: 9px; border: 1px solid var(--rule); border-radius: 6px; margin-top: 4px }
+.link-card .link-editor.delete button[type=submit] { background: #ad2439 }
+.link-editor [role=alert],.copy-status.failed { color: #a21c33 }
+.copy-status { position: absolute; right: 0; bottom: -12px; z-index: 1; margin: 0; padding: 7px 12px; border: 1px solid var(--rule); border-radius: 8px; background: white; color: #117051; box-shadow: var(--lift) }
+@container (max-width: 810px) {
+  .link-card { grid-template-columns: 42px minmax(0,1fr); gap: 12px; align-items: start }
+  .link-metrics,.link-actions { grid-column: 1/-1; display: flex; gap: 10px; flex-wrap: wrap; align-items: center }
+  .link-actions { gap: 2px; justify-content: space-between }
+  .link-card .qr-trigger { margin-inline: 0; padding: 0 8px }
+}
+@container (max-width: 425px) {
+  .link-card { grid-template-columns: minmax(0,1fr) }
+  .link-favicon { display: none }
+  .link-title-row { justify-content: space-between }
+  .link-card .qr-trigger { gap: 5px }
+}
+@container (max-width: 266px) {
+  .link-card .qr-trigger { order: -1; width: 100% }
+}

@@ -54,16 +54,16 @@ async function sendCreateLink(destinationUrl: string, idempotencyKey: string, al
   })
 }
 
-export async function listLinks(options: ListLinksOptions = {}): Promise<LinkPageResponse> {
+export async function listLinks(options: ListLinksOptions = {}, signal?: AbortSignal): Promise<LinkPageResponse> {
   const params = new URLSearchParams({
     page: String(options.page ?? 0),
     size: String(options.size ?? 20),
     search: options.search ?? '',
     sort: options.sort ?? 'newest',
   })
-  const request = () => fetch(apiUrl(`/api/links?${params.toString()}`), { credentials: 'include' })
+  const request = () => fetch(apiUrl(`/api/links?${params.toString()}`), { credentials: 'include', signal, cache: 'no-store' })
   let response = await request()
-  if (response.status === 401 && await refreshSession()) {
+  if (response.status === 401 && !signal?.aborted && await refreshSession()) {
     response = await request()
   }
   if (!response.ok) {

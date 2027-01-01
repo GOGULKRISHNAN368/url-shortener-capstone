@@ -7,3 +7,26 @@
 .workspace-tools button { background:#6439ce; color:white; border:0; cursor:pointer; }
 .workspace-tools button:disabled { opacity:.55; cursor:wait; }
 .workspace-tools a { color:#5932ae; text-decoration: underline; }
+
+.api-keys { container-type: inline-size }
+.api-keys table { width:100%; border-collapse:collapse; font-size:13px; text-align:left }
+.api-keys caption { font-weight:600; text-align:left; padding:12px 0 }
+.api-keys :is(th,td) { padding:9px 2px; border-bottom:1px solid var(--rule) }
+.api-keys :is(th,td):last-child { text-align:right }
+.api-keys time,.api-keys thead { color:var(--quiet); font-size:12px }
+.api-keys time { display:block; margin-top:3px; font-weight:400 }
+.api-keys td code { background:var(--tint); color:#43389a; padding:4px 6px; border-radius:5px }
+.api-keys td button { background:white; border:1px solid #efc7cc; color:#ab2339; font-weight:600; padding:8px 10px }
+.api-keys td button:hover { background:#fff0f2 }
+.api-keys details { margin-top:14px }
+.new-key { padding:16px; background:var(--canvas); border:1px solid var(--rule); border-radius:10px }
+.key-value,.key-buttons { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:12px }
+.key-value { background:white; border:1px solid var(--rule); padding:8px 10px; border-radius:8px }
+.key-value code { flex:1 1 135px; min-width:0; user-select:all; line-height:1.5 }
+.key-value button,.key-buttons button:last-child { color:var(--accent); background:transparent; font-weight:600; padding:8px }
+.key-buttons button:first-child { background:var(--accent) }
+@container (max-width: 320px) {
+  .api-keys td code { font-size:11px; padding:3px }
+  .api-keys td button { padding:8px 5px }
+  .new-key { padding:10px }
+}

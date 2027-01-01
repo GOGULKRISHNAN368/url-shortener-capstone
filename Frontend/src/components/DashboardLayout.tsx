@@ -23,8 +23,8 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
       <main className="main-content">
         <header className="topbar">
           <button className="icon-button mobile-menu" type="button" aria-label="Open navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen((open) => !open)}><MenuIcon /></button>
-          <div className="topbar-spacer" />
-          <button className="topbar-profile" type="button" onClick={() => void handleLogout()} title="Log out"><ProfileAvatar name={user.name} picture={user.profilePicture} small /><div className="topbar-profile-copy"><strong>{user.name}</strong><span>{user.email}</span></div><ChevronDownIcon /></button>
+          <span className="workspace-name">Personal workspace</span><div className="topbar-spacer" />
+          <button className="topbar-profile" type="button" onClick={() => void handleLogout()} title="Log out"><ProfileAvatar name={user.name} picture={user.profilePicture} small /><div className="topbar-profile-copy"><strong>{user.name}</strong><span>{user.email}</span></div><span className="logout-label">Log out</span></button>
         </header>
         <div className="content-wrap">{children}</div>
       </main>
@@ -37,4 +37,3 @@ function ProfileAvatar({ name, picture, small = false }: { name: string; picture
 }
 
 function MenuIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg> }
-function ChevronDownIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg> }

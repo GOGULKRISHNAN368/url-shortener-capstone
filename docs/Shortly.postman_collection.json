@@ -1,0 +1,52 @@
+{
+  "info": {
+    "name": "Shortly links",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "List links",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/external/links?page=0",
+        "header": [
+          {
+            "key": "X-Shortly-Key",
+            "value": "{{vault:shortly-read}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create link — set requestId first",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/external/links",
+        "header": [
+          {
+            "key": "X-Shortly-Key",
+            "value": "{{vault:shortly-create}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{requestId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"destinationUrl\":\"https://example.com\"}"
+        }
+      }
+    }
+  ]
+}

@@ -1,28 +1,28 @@
 export const featureCards = [
-  { eyebrow: 'URL shortener', title: 'Long URLs made beautifully simple.', description: 'Turn a link that gets lost in a text box into something clear, compact and ready to share.', kind: 'shortener', size: 'wide' },
-  { eyebrow: 'QR codes', title: 'From screen to scan.', description: 'Bridge print and digital touchpoints with QR codes for campaigns, menus and events.', kind: 'qr', size: 'narrow', comingSoon: true },
-  { eyebrow: 'Click analytics', title: 'Understand every click.', description: 'See the patterns behind your links with a simple view of traffic, devices and momentum.', kind: 'analytics', size: 'wide', comingSoon: true },
-  { eyebrow: 'Custom links', title: 'Make your links unmistakably yours.', description: 'Build memorable aliases that look intentional wherever you share them.', kind: 'custom', size: 'narrow', comingSoon: true },
-  { eyebrow: 'Link security', title: 'Share with greater confidence.', description: 'Every destination is checked for known malware and social-engineering threats before it is shortened.', kind: 'security', size: 'narrow' },
-  { eyebrow: 'Link management', title: 'All your links, one organized workspace.', description: 'Keep the links you use most close at hand in the Shortly dashboard.', kind: 'management', size: 'wide' },
+  { kind: 'shortener', title: 'Custom short links', description: 'Choose a name people can type from memory, or let Shortly generate a code.' },
+  { kind: 'qr', title: 'Printable QR codes', description: 'Pick a colour and download a sharp SVG for a poster, menu or product label.' },
+  { kind: 'analytics', title: 'Click analytics', description: 'See which links get clicks, where visitors come from and what devices they use.' },
+  { kind: 'bulk', title: 'Bulk shortening', description: 'Upload up to 500 URLs in a CSV. Follow the progress and download the results.' },
+  { kind: 'security', title: 'Access controls', description: 'Set a password for a private resource or an expiry date for a limited offer.' },
+  { kind: 'management', title: 'Editable destinations', description: 'Change where a link leads without replacing a printed QR code or resending the link.' },
 ] as const
 
 export const useCases = [
-  { category: 'Digital marketing', title: 'Give every campaign a clear next step.', detail: 'Make campaign links easy to remember, share and compare.', accent: 'violet', icon: 'megaphone' },
-  { category: 'E-commerce', title: 'Turn product interest into a simple tap.', detail: 'Keep product and promotion links tidy across every channel.', accent: 'peach', icon: 'bag' },
-  { category: 'Education', title: 'Make resources easier to reach.', detail: 'Share reading lists, lessons and resources without the clutter.', accent: 'mint', icon: 'book' },
-  { category: 'Events', title: 'Keep the room moving.', detail: 'Put schedules, registration and follow-ups one scan away.', accent: 'sky', icon: 'calendar' },
-  { category: 'Content creators', title: 'One link for your next big idea.', detail: 'Send your audience to the right story, video or collection.', accent: 'rose', icon: 'spark' },
-  { category: 'Small businesses', title: 'Look polished at every touchpoint.', detail: 'Create a consistent link experience without a complicated setup.', accent: 'gold', icon: 'store' },
+  { category: 'Digital marketing', title: 'Compare channels', detail: 'Create a different link for each newsletter and social post. Group them in a campaign to compare clicks.', icon: 'megaphone' },
+  { category: 'E-commerce', title: 'Run a weekend sale', detail: 'Give a promotion a memorable short link and set it to expire when the offer ends.', icon: 'bag' },
+  { category: 'Education', title: 'Share a reading list', detail: 'Put a short link on the first slide of a lecture so students can open the reading list on their phones.', icon: 'book' },
+  { category: 'Events', title: 'Fill the starting line', detail: 'Print a registration QR code on a flyer. After the run, point the same code to the results.', icon: 'calendar' },
+  { category: 'Content creators', title: 'Update a profile link', detail: 'Point your bio link to a new video or article without editing every social profile.', icon: 'spark' },
+  { category: 'Small businesses', title: 'Keep menus current', detail: 'Print a QR code once and change its destination whenever you publish a new menu.', icon: 'store' },
 ] as const
 
 export const faqs = [
-  ['What is a URL shortener?', 'A URL shortener turns a long web address into a compact link that is easier to share, remember and manage.'],
-  ['How does Shortly work?', 'Paste a valid HTTP or HTTPS destination into Shortly. We check it with our safety provider, create a short code, and save it in your workspace.'],
-  ['Can I customize my short links?', 'Custom aliases are planned for a future Shortly release. The current product creates reliable short links automatically.'],
-  ['Can I track link clicks?', 'Click analytics are on the product roadmap. The dashboard is structured to make link performance easy to add as the feature matures.'],
-  ['How does Shortly check suspicious URLs?', 'Shortly validates the destination format and checks known malware and social-engineering threats before saving a new link. No safety tool can guarantee protection from every threat.'],
-  ['Can I generate QR codes?', 'QR code generation is coming soon. The landing page shows the planned workflow without pretending it is available today.'],
-  ['Do shortened links expire?', 'Links created in the current app do not have an automatic expiration date.'],
-  ['How can I manage my links?', 'Open the dashboard to see your saved links, search the workspace and keep your sharing library organized.'],
+  ['What is a URL shortener?', 'A URL shortener gives a long web address a compact alternative. When someone opens the short link, Shortly redirects them to the original destination.'],
+  ['How does Shortly work?', 'Paste an HTTP or HTTPS address, then sign in with Google to finish creating your link. You can find it again in My links.'],
+  ['Can I customize my short links?', 'Yes. In your dashboard, enter an available alias of 3 to 64 letters or digits when you create a link. Leave the field blank to generate a code.'],
+  ['Can I track link clicks?', 'Yes. Filter Analytics by link and date range to see clicks, estimated visitors, referrers, devices and more.'],
+  ['How does Shortly check suspicious URLs?', 'Shortly validates the address and checks for known malware and social engineering threats before saving a link. No check catches every threat.'],
+  ['Can I generate QR codes?', 'Yes. Open the actions menu for a saved link in My links, choose a colour and download the QR code as an SVG.'],
+  ['Do shortened links expire?', 'You can set an expiry date and time when creating a link in your dashboard. Leave it blank for a link without a scheduled expiry.'],
+  ['How can I manage my links?', 'Use My links to search, copy, preview, edit or delete a link. Tools & settings lets you organize links into campaigns and import URLs in bulk.'],
 ] as const

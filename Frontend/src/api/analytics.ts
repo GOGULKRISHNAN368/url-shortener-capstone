@@ -63,7 +63,7 @@ async function analyticsError(path: string, response: Response, action: 'load' |
 }
 
 async function authorizedFetch(path: string, signal?: AbortSignal): Promise<Response> {
-  const options: RequestInit = { credentials: 'include', signal }
+  const options: RequestInit = { credentials: 'include', signal, cache: 'no-store' }
   let response = await fetch(apiUrl(path), options)
   if (response.status === 401 && !signal?.aborted && await refreshSession()) {
     response = await fetch(apiUrl(path), options)

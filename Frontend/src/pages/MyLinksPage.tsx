@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { CreateLinkForm } from '../components/CreateLinkForm'
 import { DashboardLayout } from '../components/DashboardLayout'
 import { LinkCard } from '../components/LinkCard'
 import { listLinks, type CreateLinkResponse } from '../api/links'
 import type { LinkItem } from '../data/links'
+import { useVisiblePolling } from '../utils/useVisiblePolling'
 import './MyLinksPage.css'
 
 type SortOption = 'newest' | 'oldest'
@@ -21,25 +22,21 @@ export function MyLinksPage() {
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
 
-  useEffect(() => {
-    let active = true
-    const timer = window.setTimeout(() => {
-      setIsLoading(true)
+  useVisiblePolling(async (signal) => {
+    try {
+      const response = await listLinks({ page, size: 10, search, sort }, signal)
+      if (signal.aborted) return
+      setLinks(response.content.map(toLinkItem))
+      setTotalLinks(response.totalElements)
+      setTotalPages(response.totalPages)
+      setNewlyCreated(null)
       setError(null)
-      void listLinks({ page, size: 10, search, sort })
-        .then((response) => {
-          if (!active) return
-          setLinks(response.content.map(toLinkItem))
-          setTotalLinks(response.totalElements)
-          setTotalPages(response.totalPages)
-        })
-        .catch((loadError) => {
-          if (active) setError(loadError instanceof Error ? loadError.message : 'Could not load your links')
-        })
-        .finally(() => { if (active) setIsLoading(false) })
-    }, 250)
-    return () => { active = false; window.clearTimeout(timer) }
-  }, [page, reloadKey, search, sort])
+    } catch (loadError) {
+      if (!signal.aborted) setError(loadError instanceof Error ? loadError.message : 'Could not load your links')
+    } finally {
+      if (!signal.aborted) setIsLoading(false)
+    }
+  }, { queryKey: JSON.stringify([page, reloadKey, search, sort]), delay: 250 })
 
   function handleCreated(createdLink: CreateLinkResponse) {
     setNewlyCreated(toLinkItem(createdLink))
@@ -48,7 +45,7 @@ export function MyLinksPage() {
     setReloadKey((key) => key + 1)
   }
 
-  const visibleLinks = newlyCreated
+  const visibleLinks = newlyCreated && page === 0 && !search && sort === 'newest'
     ? [newlyCreated, ...links.filter((link) => link.id !== newlyCreated.id)]
     : links
 

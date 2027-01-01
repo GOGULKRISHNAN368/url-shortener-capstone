@@ -19,7 +19,7 @@ export function LandingNavbar({ onGetStarted }: LandingNavbarProps) {
         <div className={`landing-nav-links${menuOpen ? ' is-open' : ''}`}>
           <div className="nav-dropdown">
             <button className="nav-link nav-dropdown-trigger" type="button" aria-expanded={productsOpen} onClick={() => setProductsOpen((open) => !open)}>Products<ChevronIcon /></button>
-            {productsOpen && <div className="nav-dropdown-menu"><a href="#features" onClick={closeMenu}><span>✦</span> Link shortener</a><a href="#analytics" onClick={closeMenu}><span>◒</span> Analytics preview</a><a href="#security" onClick={closeMenu}><span>◇</span> Link safety</a></div>}
+            {productsOpen && <div className="nav-dropdown-menu"><a href="#features" onClick={closeMenu}>Link shortener</a><a href="#analytics" onClick={closeMenu}>Analytics preview</a><a href="#security" onClick={closeMenu}>Link safety</a></div>}
           </div>
           <a className="nav-link" href="#features" onClick={closeMenu}>Features</a>
           <a className="nav-link" href="#use-cases" onClick={closeMenu}>Solutions</a>

@@ -31,14 +31,13 @@ export function LandingUrlForm({ inputRef }: LandingUrlFormProps) {
     <div className="hero-tool" id="shorten">
       <div className="hero-tabs" role="tablist" aria-label="Link tools">
         <button className={activeTab === 'short-link' ? 'active' : ''} type="button" role="tab" aria-selected={activeTab === 'short-link'} onClick={() => setActiveTab('short-link')}><LinkIcon /> Short link</button>
-        <button className={activeTab === 'qr-code' ? 'active' : ''} type="button" role="tab" aria-selected={activeTab === 'qr-code'} onClick={() => setActiveTab('qr-code')}><QrIcon /> QR code <span className="tab-badge">Soon</span></button>
+        <button className={activeTab === 'qr-code' ? 'active' : ''} type="button" role="tab" aria-selected={activeTab === 'qr-code'} onClick={() => setActiveTab('qr-code')}><QrIcon /> QR code </button>
       </div>
       {activeTab === 'short-link' ? <form className="hero-form" onSubmit={handleSubmit} noValidate>
-        <div className="hero-form-heading"><span className="tool-kicker">SHORTLY / URL SHORTENER</span><h2>Shorten your long link</h2><p>Create a short, shareable link in seconds.</p></div>
-        <label htmlFor="landing-destination">Paste your long URL</label>
-        <div className="hero-input-row"><input ref={inputRef} id="landing-destination" type="text" inputMode="url" value={destinationUrl} onChange={(event) => { setDestinationUrl(event.target.value); setError(null) }} placeholder="https://example.com/your-long-destination-url" aria-invalid={Boolean(error)} aria-describedby={error ? 'landing-url-error' : undefined} /><button type="submit">Shorten URL <ArrowIcon /></button></div>
-        {error ? <p className="landing-form-error" id="landing-url-error" role="alert">{error}</p> : <p className="hero-form-note"><CheckIcon /> Free to get started. No credit card required.</p>}
-      </form> : <div className="qr-coming-soon"><div className="qr-placeholder"><QrIcon /></div><span className="tool-kicker">COMING SOON</span><h2>Turn every touchpoint into a scan.</h2><p>QR codes are on the way. Soon you’ll be able to bring your Shortly links into the physical world.</p></div>}
+        <label htmlFor="landing-destination">Destination URL</label>
+        <div className="hero-input-row"><input ref={inputRef} id="landing-destination" type="text" inputMode="url" value={destinationUrl} onChange={(event) => { setDestinationUrl(event.target.value); setError(null) }} placeholder="Paste a long URL here" aria-invalid={Boolean(error)} aria-describedby={error ? 'landing-url-error' : undefined} /><button type="submit">Shorten URL <ArrowIcon /></button></div>
+        {error ? <p className="landing-form-error" id="landing-url-error" role="alert">{error}</p> : <p className="hero-form-note"><CheckIcon /> Sign in with Google to save your link.</p>}
+      </form> : <div className="qr-coming-soon"><div className="qr-placeholder"><QrIcon /></div><div><h2>Download a QR code</h2><p>Save a short link first. In My links, open its actions menu, choose a colour and download the SVG.</p></div></div>}
     </div>
   )
 }

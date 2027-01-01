@@ -20,8 +20,8 @@ export function Sidebar({ mobileOpen = false, onNavigate }: { mobileOpen?: boole
       <nav className="sidebar-nav" aria-label="Main navigation">
         <p className="nav-label">Workspace</p>
         {navigationItems.map(({ label, icon: Icon, path }) => <NavLink className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`} key={label} to={path} end={path === '/dashboard'} onClick={onNavigate}><Icon /><span>{label}</span></NavLink>)}
-        <p className="nav-label nav-label-secondary">Account</p>
-        {secondaryItems.map(({ label, icon: Icon }) => <NavLink className="nav-item" to="/dashboard/tools#help" onClick={onNavigate} key={label}><Icon /><span>{label}</span></NavLink>)}
+        <p className="nav-label nav-label-secondary">Support</p>
+        {secondaryItems.map(({ label, icon: Icon }) => <NavLink className="nav-item help-link" to="/dashboard/tools#help" onClick={onNavigate} key={label}><Icon /><span>{label}</span></NavLink>)}
       </nav>
     </aside>
   )
