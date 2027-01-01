@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { exportAnalytics, getAnalyticsBreakdown, getAnalyticsOverview, getAnalyticsTimeline, getTopLinkAnalytics, type AnalyticsBreakdown, type AnalyticsOverview, type AnalyticsPoint, type TopLinkAnalytics } from '../api/analytics'
+import { AnalyticsSessionExpiredError, exportAnalytics, getAnalyticsBreakdown, getAnalyticsOverview, getAnalyticsTimeline, getTopLinkAnalytics, type AnalyticsBreakdown, type AnalyticsOverview, type AnalyticsPoint, type TopLinkAnalytics } from '../api/analytics'
 import { DashboardLayout } from '../components/DashboardLayout'
+import { useAuth } from '../context/useAuth'
 import './AnalyticsPage.css'
 
 const COLORS = ['#7056e8', '#49a67f', '#4b91d1', '#e7a247', '#b45cd3', '#8b92a2']
 
 export function AnalyticsPage() {
+  const { refresh: restoreSession } = useAuth()
   const [searchParams] = useSearchParams()
   const [days, setDays] = useState(30)
   const [selectedLink, setSelectedLink] = useState<number | undefined>(() => Number(searchParams.get('linkId')) || undefined)
@@ -22,41 +24,85 @@ export function AnalyticsPage() {
   const [topLinks, setTopLinks] = useState<TopLinkAnalytics[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [autoRefresh, setAutoRefresh] = useState(false)
-  const [refreshTick, setRefreshTick] = useState(0)
+  const [autoRefresh, setAutoRefresh] = useState(true)
+  const refreshRequest = useRef<() => void>(() => {})
 
   const range = useMemo(() => dateRange(days), [days])
 
   useEffect(() => {
     let active = true
+    let inFlight: AbortController | undefined
+    let interval: number | undefined
+    let resumePending = false
+    const load = async () => {
+      if (!active || document.hidden || inFlight) return
+      const controller = new AbortController()
+      inFlight = controller
+      const { signal } = controller
+      const requests = [
+        getAnalyticsOverview(range.from, range.to, selectedLink, signal),
+        getAnalyticsTimeline(range.from, range.to, selectedLink, signal),
+        getAnalyticsBreakdown('devices', range.from, range.to, selectedLink, signal),
+        getAnalyticsBreakdown('browsers', range.from, range.to, selectedLink, signal),
+        getAnalyticsBreakdown('operating-systems', range.from, range.to, selectedLink, signal),
+        getAnalyticsBreakdown('locations', range.from, range.to, selectedLink, signal),
+        getAnalyticsBreakdown('referrers', range.from, range.to, selectedLink, signal),
+        getAnalyticsBreakdown('traffic-types', range.from, range.to, selectedLink, signal),
+        getTopLinkAnalytics(range.from, range.to, signal),
+      ] as const
+      try {
+        const [nextOverview, nextTimeline, nextDevices, nextBrowsers, nextOperatingSystems, nextLocations, nextReferrers, nextTrafficTypes, nextTopLinks] = await Promise.all(requests)
+        if (!active || signal.aborted) return
+        setError(null)
+        setOverview(nextOverview); setTimeline(nextTimeline); setDevices(nextDevices); setBrowsers(nextBrowsers)
+        setOperatingSystems(nextOperatingSystems); setLocations(nextLocations); setReferrers(nextReferrers); setTrafficTypes(nextTrafficTypes); setTopLinks(nextTopLinks)
+      } catch (loadError) {
+        if (!active || signal.aborted) return
+        controller.abort()
+        if (loadError instanceof AnalyticsSessionExpiredError) {
+          active = false
+          setAutoRefresh(false)
+          void restoreSession()
+        }
+        setError(loadError instanceof Error ? loadError.message : 'Could not load analytics')
+      } finally {
+        await Promise.allSettled(requests)
+        inFlight = undefined
+        if (active) {
+          setIsLoading(false)
+          if (resumePending) {
+            resumePending = false
+            void load()
+          }
+        }
+      }
+    }
+    const updateVisibility = () => {
+      window.clearInterval(interval)
+      if (document.hidden) {
+        resumePending = false
+        inFlight?.abort()
+        return
+      }
+      if (inFlight?.signal.aborted) resumePending = true
+      else void load()
+      if (autoRefresh) interval = window.setInterval(() => { void load() }, 30_000)
+    }
+    refreshRequest.current = () => { void load() }
+    document.addEventListener('visibilitychange', updateVisibility)
     const timer = window.setTimeout(() => {
       setIsLoading(true)
-      setError(null)
-      void Promise.all([
-      getAnalyticsOverview(range.from, range.to, selectedLink),
-      getAnalyticsTimeline(range.from, range.to, selectedLink),
-      getAnalyticsBreakdown('devices', range.from, range.to, selectedLink),
-      getAnalyticsBreakdown('browsers', range.from, range.to, selectedLink),
-      getAnalyticsBreakdown('operating-systems', range.from, range.to, selectedLink),
-      getAnalyticsBreakdown('locations', range.from, range.to, selectedLink),
-      getAnalyticsBreakdown('referrers', range.from, range.to, selectedLink),
-      getAnalyticsBreakdown('traffic-types', range.from, range.to, selectedLink),
-      getTopLinkAnalytics(range.from, range.to),
-      ]).then(([nextOverview, nextTimeline, nextDevices, nextBrowsers, nextOperatingSystems, nextLocations, nextReferrers, nextTrafficTypes, nextTopLinks]) => {
-      if (!active) return
-      setOverview(nextOverview); setTimeline(nextTimeline); setDevices(nextDevices); setBrowsers(nextBrowsers)
-      setOperatingSystems(nextOperatingSystems); setLocations(nextLocations); setReferrers(nextReferrers); setTrafficTypes(nextTrafficTypes); setTopLinks(nextTopLinks)
-      }).catch((loadError) => { if (active) setError(loadError instanceof Error ? loadError.message : 'Could not load analytics') })
-        .finally(() => { if (active) setIsLoading(false) })
+      updateVisibility()
     }, 0)
-    return () => { active = false; window.clearTimeout(timer) }
-  }, [range.from, range.to, selectedLink, refreshTick])
-
-  useEffect(() => {
-    if (!autoRefresh) return undefined
-    const timer = window.setInterval(() => setRefreshTick((current) => current + 1), 30_000)
-    return () => window.clearInterval(timer)
-  }, [autoRefresh])
+    return () => {
+      active = false
+      inFlight?.abort()
+      refreshRequest.current = () => {}
+      window.clearTimeout(timer)
+      window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', updateVisibility)
+    }
+  }, [range.from, range.to, selectedLink, restoreSession, autoRefresh])
 
   async function handleExport() {
     try {
@@ -72,7 +118,7 @@ export function AnalyticsPage() {
     <DashboardLayout>
       <section className="analytics-heading"><div><p className="eyebrow">Workspace insights</p><h1>Analytics</h1><p>Understand how your links are being used. Visitor counts are estimated.</p></div><div className="analytics-heading-actions"><button className="secondary-button" type="button" onClick={() => void handleExport()}>Export CSV</button><label className="refresh-toggle"><input type="checkbox" checked={autoRefresh} onChange={(event) => setAutoRefresh(event.target.checked)} /> Auto-refresh</label></div></section>
       <section className="analytics-filters" aria-label="Analytics filters"><label>Range<select value={days} onChange={(event) => setDays(Number(event.target.value))}><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label><label>Link<select value={selectedLink ?? ''} onChange={(event) => setSelectedLink(event.target.value ? Number(event.target.value) : undefined)}><option value="">All links</option>{topLinks.map((link) => <option key={link.linkId} value={link.linkId}>{link.shortCode} · {host(link.originalUrl)}</option>)}</select></label><span>UTC · {range.from} to {range.to}</span></section>
-      {error && <div className="analytics-error" role="alert"><span>{error}</span><button type="button" onClick={() => setRefreshTick((current) => current + 1)}>Retry</button></div>}
+      {error && <div className="analytics-error" role="alert"><span>{error}</span><button type="button" onClick={() => refreshRequest.current()}>Retry</button></div>}
       {isLoading ? <div className="analytics-state" role="status">Loading analytics…</div> : overview && <>
         <section className="analytics-stat-grid" aria-label="Analytics overview"><Metric label="Total clicks" value={overview.totalClicks} /><Metric label="Likely human clicks" value={overview.likelyHumanClicks} note="Heuristic classification" /><Metric label="Estimated visitors" value={overview.estimatedUniqueVisitors} note="Distinct privacy identifier" /><Metric label="Bot requests" value={overview.botRequests} /><Metric label="Suspicious" value={overview.suspiciousTraffic} /><Metric label="Unknown" value={overview.unknownTraffic} /></section>
         {overview.totalClicks === 0 ? <div className="analytics-state analytics-empty"><strong>No clicks in this range</strong><span>Analytics will appear after someone follows one of your short links.</span></div> : <>

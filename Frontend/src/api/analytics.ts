@@ -1,6 +1,10 @@
 import { refreshSession } from './auth'
 import { apiUrl } from './client'
 
+export class AnalyticsSessionExpiredError extends Error {
+  constructor() { super('Your Shortly session has expired.') }
+}
+
 export interface AnalyticsOverview {
   totalClicks: number
   likelyHumanClicks: number
@@ -17,20 +21,20 @@ export interface AnalyticsPoint { bucket: string; total: number; likelyHuman: nu
 export interface AnalyticsBreakdown { label: string; count: number }
 export interface TopLinkAnalytics { linkId: number; shortCode: string; originalUrl: string; totalClicks: number; uniqueVisitors: number }
 
-export async function getAnalyticsOverview(from: string, to: string, linkId?: number): Promise<AnalyticsOverview> {
-  return request<AnalyticsOverview>('/api/analytics/overview', { from, to, ...(linkId ? { linkId: String(linkId) } : {}) })
+export async function getAnalyticsOverview(from: string, to: string, linkId?: number, signal?: AbortSignal): Promise<AnalyticsOverview> {
+  return request<AnalyticsOverview>('/api/analytics/overview', { from, to, ...(linkId ? { linkId: String(linkId) } : {}) }, signal)
 }
 
-export async function getAnalyticsTimeline(from: string, to: string, linkId?: number): Promise<AnalyticsPoint[]> {
-  return request<AnalyticsPoint[]>('/api/analytics/timeline', { from, to, granularity: 'day', ...(linkId ? { linkId: String(linkId) } : {}) })
+export async function getAnalyticsTimeline(from: string, to: string, linkId?: number, signal?: AbortSignal): Promise<AnalyticsPoint[]> {
+  return request<AnalyticsPoint[]>('/api/analytics/timeline', { from, to, granularity: 'day', ...(linkId ? { linkId: String(linkId) } : {}) }, signal)
 }
 
-export async function getAnalyticsBreakdown(kind: string, from: string, to: string, linkId?: number): Promise<AnalyticsBreakdown[]> {
-  return request<AnalyticsBreakdown[]>(`/api/analytics/${kind}`, { from, to, ...(linkId ? { linkId: String(linkId) } : {}) })
+export async function getAnalyticsBreakdown(kind: string, from: string, to: string, linkId?: number, signal?: AbortSignal): Promise<AnalyticsBreakdown[]> {
+  return request<AnalyticsBreakdown[]>(`/api/analytics/${kind}`, { from, to, ...(linkId ? { linkId: String(linkId) } : {}) }, signal)
 }
 
-export async function getTopLinkAnalytics(from: string, to: string): Promise<TopLinkAnalytics[]> {
-  return request<TopLinkAnalytics[]>('/api/analytics/top-links', { from, to, limit: '50' })
+export async function getTopLinkAnalytics(from: string, to: string, signal?: AbortSignal): Promise<TopLinkAnalytics[]> {
+  return request<TopLinkAnalytics[]>('/api/analytics/top-links', { from, to, limit: '50' }, signal)
 }
 
 export async function exportAnalytics(from: string, to: string, linkId?: number): Promise<Blob> {
@@ -40,9 +44,9 @@ export async function exportAnalytics(from: string, to: string, linkId?: number)
   return response.blob()
 }
 
-async function request<T>(path: string, params: Record<string, string>): Promise<T> {
+async function request<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T> {
   const query = new URLSearchParams(params)
-  const response = await authorizedFetch(`${path}?${query.toString()}`)
+  const response = await authorizedFetch(`${path}?${query.toString()}`, signal)
   if (!response.ok) {
     throw await analyticsError(path, response, 'load')
   }
@@ -58,8 +62,12 @@ async function analyticsError(path: string, response: Response, action: 'load' |
   return new Error(`Could not ${action} analytics at ${path}: ${detail}.${unavailable}`)
 }
 
-async function authorizedFetch(path: string): Promise<Response> {
-  let response = await fetch(apiUrl(path), { credentials: 'include' })
-  if (response.status === 401 && await refreshSession()) response = await fetch(apiUrl(path), { credentials: 'include' })
+async function authorizedFetch(path: string, signal?: AbortSignal): Promise<Response> {
+  const options: RequestInit = { credentials: 'include', signal }
+  let response = await fetch(apiUrl(path), options)
+  if (response.status === 401 && !signal?.aborted && await refreshSession()) {
+    response = await fetch(apiUrl(path), options)
+  }
+  if (response.status === 401) throw new AnalyticsSessionExpiredError()
   return response
 }
