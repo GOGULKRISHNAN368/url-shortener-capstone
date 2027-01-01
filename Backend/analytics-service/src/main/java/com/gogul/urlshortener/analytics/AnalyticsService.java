@@ -47,15 +47,17 @@ public class AnalyticsService {
         Object[] args = args(userId, range, linkId);
         return jdbcTemplate.queryForObject("""
                 SELECT COUNT(*) AS total,
+                       COUNT(DISTINCT ce.visitor_hash) FILTER (WHERE ce.visitor_hash <> 'unknown' AND ce.visits > 1) AS returning_count,
                        COUNT(*) FILTER (WHERE ce.traffic_type = 'LIKELY_HUMAN') AS human,
                        COUNT(DISTINCT ce.visitor_hash) FILTER (WHERE ce.visitor_hash <> 'unknown') AS visitors,
                        COUNT(*) FILTER (WHERE ce.traffic_type = 'BOT') AS bots,
                        COUNT(*) FILTER (WHERE ce.traffic_type = 'SUSPICIOUS') AS suspicious,
-                       COUNT(*) FILTER (WHERE ce.traffic_type = 'UNKNOWN') AS unknown
-                FROM click_events ce JOIN urls u ON u.id = ce.link_id
-                WHERE u.user_id = ? AND ce.clicked_at >= ? AND ce.clicked_at < ?""" + filter,
+                       COUNT(*) FILTER (WHERE ce.traffic_type NOT IN ('LIKELY_HUMAN','BOT')) AS unknown
+                FROM (SELECT ce.visitor_hash, ce.traffic_type, COUNT(*) OVER (PARTITION BY ce.visitor_hash) AS visits
+                      FROM click_events ce JOIN urls u ON u.id = ce.link_id
+                      WHERE u.user_id = ? AND ce.clicked_at >= ? AND ce.clicked_at < ?""" + filter + ") ce",
                 args, (rs, row) -> new AnalyticsOverviewResponse(rs.getLong("total"), rs.getLong("human"),
-                        rs.getLong("visitors"), rs.getLong("bots"), rs.getLong("suspicious"), rs.getLong("unknown"),
+                        rs.getLong("visitors"), rs.getLong("returning_count"), rs.getLong("bots"), rs.getLong("suspicious"), rs.getLong("unknown"),
                         range.from(), range.to(), OffsetDateTime.now(ZoneOffset.UTC).toString()));
     }
 
@@ -74,7 +76,7 @@ public class AnalyticsService {
                        COUNT(*) FILTER (WHERE ce.traffic_type = 'LIKELY_HUMAN') AS human,
                        COUNT(*) FILTER (WHERE ce.traffic_type = 'BOT') AS bot,
                        COUNT(*) FILTER (WHERE ce.traffic_type = 'SUSPICIOUS') AS suspicious,
-                       COUNT(*) FILTER (WHERE ce.traffic_type = 'UNKNOWN') AS unknown
+                       COUNT(*) FILTER (WHERE ce.traffic_type NOT IN ('LIKELY_HUMAN','BOT')) AS unknown
                 FROM click_events ce JOIN urls u ON u.id = ce.link_id
                 WHERE u.user_id = ? AND ce.clicked_at >= ? AND ce.clicked_at < ?""" + filter
                 + " GROUP BY bucket ORDER BY bucket", (rs, row) -> new AnalyticsPointResponse(
@@ -102,15 +104,19 @@ public class AnalyticsService {
 
     public List<AnalyticsBreakdownResponse> breakdown(long userId, AnalyticsRange range, Long linkId, String type) {
         String expression = switch (type) {
+            case "models" -> "COALESCE(ce.navigation_headers ->> '_deviceModel', 'Unknown')";
+            case "sources" -> "ce.traffic_source";
             case "devices" -> "ce.device_type";
             case "browsers" -> "ce.browser";
             case "operating-systems" -> "ce.operating_system";
             case "locations" -> "COALESCE(NULLIF(ce.country_name, ''), 'Unknown')";
             case "referrers" -> "COALESCE(NULLIF(ce.referrer_domain, ''), 'Direct / unknown')";
-            case "traffic-types" -> "ce.traffic_type";
+            case "traffic-types" -> "CASE WHEN ce.traffic_type IN ('BOT','LIKELY_HUMAN') THEN ce.traffic_type ELSE 'UNKNOWN' END";
+            case "bot-categories" -> "COALESCE(ce.bot_name, 'Unspecified')";
+            case "bot-reasons" -> "COALESCE(NULLIF(ce.detection_reasons, ''), 'Unavailable')";
             default -> throw new InvalidAnalyticsRangeException("Unsupported analytics breakdown");
         };
-        String filter = linkFilter(linkId);
+        String filter = linkFilter(linkId) + (type.startsWith("bot-") ? " AND ce.traffic_type = 'BOT'" : "");
         return jdbcTemplate.query("SELECT " + expression + " AS label, COUNT(*) AS count"
                         + " FROM click_events ce JOIN urls u ON u.id = ce.link_id"
                         + " WHERE u.user_id = ? AND ce.clicked_at >= ? AND ce.clicked_at < ?" + filter

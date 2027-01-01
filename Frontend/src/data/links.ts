@@ -1,5 +1,5 @@
 export interface LinkItem {
-  id: number
+  id: number | string
   title: string
   shortUrl: string
   destination: string

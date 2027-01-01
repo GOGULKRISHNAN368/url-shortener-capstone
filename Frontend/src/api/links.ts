@@ -3,6 +3,7 @@ import { apiUrl } from './client'
 
 export interface CreateLinkResponse {
   id: number
+  exactId?: string
   originalUrl: string
   shortCode: string
   shortUrl: string

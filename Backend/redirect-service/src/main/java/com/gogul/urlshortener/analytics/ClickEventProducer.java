@@ -57,12 +57,12 @@ public class ClickEventProducer {
                         if (exception == null) metrics.publishSuccess();
                         else {
                             metrics.publishFailure();
-                            log.warn("Click analytics event {} could not be published", event.eventId(), exception);
+                            log.warn("Click analytics event {} could not be published ({})", event.eventId(), exception.getClass().getSimpleName());
                         }
                     });
         } catch (RuntimeException exception) {
             metrics.publishFailure();
-            log.warn("Click analytics producer rejected event {}", event.eventId(), exception);
+            log.warn("Click analytics producer rejected event {} ({})", event.eventId(), exception.getClass().getSimpleName());
         }
     }
 

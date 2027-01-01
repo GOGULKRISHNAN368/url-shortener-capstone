@@ -92,7 +92,7 @@ export function DashboardPage() {
 
 function toLinkItem(createdLink: CreateLinkResponse): LinkItem {
   const destination = new URL(createdLink.originalUrl)
-  return { id: createdLink.id, title: destination.hostname, shortUrl: createdLink.shortUrl, destination: createdLink.originalUrl, createdAt: createdLink.createdAt, clicks: createdLink.totalClicks ?? 0, uniqueVisitors: createdLink.uniqueVisitors ?? 0 }
+  return { id: createdLink.exactId ?? createdLink.id, title: destination.hostname, shortUrl: createdLink.shortUrl, destination: createdLink.originalUrl, createdAt: createdLink.createdAt, clicks: createdLink.totalClicks ?? 0, uniqueVisitors: createdLink.uniqueVisitors ?? 0 }
 }
 
 function ProfileAvatar({ name, picture }: { name: string; picture: string | null }) {

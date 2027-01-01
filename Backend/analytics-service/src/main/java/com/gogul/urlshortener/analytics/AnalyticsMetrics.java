@@ -19,7 +19,9 @@ public class AnalyticsMetrics {
     private final Counter behaviorFailures;
     private final Timer processingLatency;
 
+    final MeterRegistry registry;
     public AnalyticsMetrics(MeterRegistry registry) {
+        this.registry = registry;
         submitted = registry.counter("shortly.analytics.events.submitted");
         publishSuccess = registry.counter("shortly.analytics.kafka.publish.success");
         publishFailure = registry.counter("shortly.analytics.kafka.publish.failure");

@@ -58,7 +58,7 @@ public class ClickEventMetadataExtractor {
 
     private Map<String, String> navigationHeaders(HttpServletRequest request) {
         Map<String, String> headers = new LinkedHashMap<>();
-        for (String name : new String[]{"Accept", "Accept-Language", "Sec-Fetch-Mode", "Sec-Fetch-Dest", "Purpose", "Sec-Purpose"}) {
+        for (String name : new String[]{"Accept", "Accept-Language", "Accept-Encoding", "Sec-Fetch-Site", "Sec-CH-UA", "Sec-CH-UA-Mobile", "Sec-CH-UA-Platform", "Sec-Fetch-Mode", "Sec-Fetch-Dest", "Purpose", "Sec-Purpose"}) {
             String value = bounded(request.getHeader(name), 128, null);
             if (value != null) headers.put(name.toLowerCase(Locale.ROOT), value);
         }
@@ -80,7 +80,9 @@ public class ClickEventMetadataExtractor {
         if (referer == null || referer.isBlank()) return null;
         try {
             java.net.URI uri = java.net.URI.create(referer);
-            return bounded(uri.getHost(), 255, null);
+            String host = uri.getHost();
+            if (host == null || host.contains(":") || host.matches("[0-9.]+")) return null;
+            return bounded(host, 255, null);
         } catch (IllegalArgumentException exception) {
             return null;
         }

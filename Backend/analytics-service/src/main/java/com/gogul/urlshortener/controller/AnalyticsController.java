@@ -44,7 +44,7 @@ public class AnalyticsController {
         return analyticsService.timeline(userId(jwt), range, linkId, granularity);
     }
 
-    @GetMapping({"/devices", "/browsers", "/operating-systems", "/locations", "/referrers", "/traffic-types"})
+    @GetMapping({"/devices", "/browsers", "/operating-systems", "/locations", "/referrers", "/traffic-types", "/models", "/sources", "/bot-categories", "/bot-reasons"})
     public List<AnalyticsBreakdownResponse> breakdown(@AuthenticationPrincipal Jwt jwt,
             @RequestParam(required = false) String from, @RequestParam(required = false) String to,
             @RequestParam(required = false) Long linkId, jakarta.servlet.http.HttpServletRequest request) {

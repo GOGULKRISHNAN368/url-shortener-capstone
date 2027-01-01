@@ -35,7 +35,8 @@ class ClickAnalyticsProcessorTest {
         when(botClassificationService.classify(any(ClickEvent.class), any(DeviceInfo.class))).thenReturn(classification);
 
         ClickAnalyticsProcessor processor = new ClickAnalyticsProcessor(
-                jdbcTemplate, deviceDetectionService, botClassificationService, metrics, new ObjectMapper());
+                jdbcTemplate, deviceDetectionService, botClassificationService, metrics, new ObjectMapper(),
+                new org.springframework.transaction.support.TransactionTemplate(mock(org.springframework.transaction.PlatformTransactionManager.class)));
         ClickEvent event = new ClickEvent(
                 UUID.randomUUID(), 1, 12404988081868800L, "UOwLQjwrK",
                 OffsetDateTime.of(2026, 12, 31, 12, 0, 0, 0, ZoneOffset.UTC),

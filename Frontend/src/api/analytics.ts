@@ -9,6 +9,7 @@ export interface AnalyticsOverview {
   totalClicks: number
   likelyHumanClicks: number
   estimatedUniqueVisitors: number
+  returningVisitors?: number
   botRequests: number
   suspiciousTraffic: number
   unknownTraffic: number
@@ -19,17 +20,17 @@ export interface AnalyticsOverview {
 
 export interface AnalyticsPoint { bucket: string; total: number; likelyHuman: number; bot: number; suspicious: number; unknown: number }
 export interface AnalyticsBreakdown { label: string; count: number }
-export interface TopLinkAnalytics { linkId: number; shortCode: string; originalUrl: string; totalClicks: number; uniqueVisitors: number }
+export interface TopLinkAnalytics { linkId: number; exactId?: string; shortCode: string; originalUrl: string; totalClicks: number; uniqueVisitors: number }
 
-export async function getAnalyticsOverview(from: string, to: string, linkId?: number, signal?: AbortSignal): Promise<AnalyticsOverview> {
+export async function getAnalyticsOverview(from: string, to: string, linkId?: number | string, signal?: AbortSignal): Promise<AnalyticsOverview> {
   return request<AnalyticsOverview>('/api/analytics/overview', { from, to, ...(linkId ? { linkId: String(linkId) } : {}) }, signal)
 }
 
-export async function getAnalyticsTimeline(from: string, to: string, linkId?: number, signal?: AbortSignal): Promise<AnalyticsPoint[]> {
+export async function getAnalyticsTimeline(from: string, to: string, linkId?: number | string, signal?: AbortSignal): Promise<AnalyticsPoint[]> {
   return request<AnalyticsPoint[]>('/api/analytics/timeline', { from, to, granularity: 'day', ...(linkId ? { linkId: String(linkId) } : {}) }, signal)
 }
 
-export async function getAnalyticsBreakdown(kind: string, from: string, to: string, linkId?: number, signal?: AbortSignal): Promise<AnalyticsBreakdown[]> {
+export async function getAnalyticsBreakdown(kind: string, from: string, to: string, linkId?: number | string, signal?: AbortSignal): Promise<AnalyticsBreakdown[]> {
   return request<AnalyticsBreakdown[]>(`/api/analytics/${kind}`, { from, to, ...(linkId ? { linkId: String(linkId) } : {}) }, signal)
 }
 
@@ -37,7 +38,7 @@ export async function getTopLinkAnalytics(from: string, to: string, signal?: Abo
   return request<TopLinkAnalytics[]>('/api/analytics/top-links', { from, to, limit: '50' }, signal)
 }
 
-export async function exportAnalytics(from: string, to: string, linkId?: number): Promise<Blob> {
+export async function exportAnalytics(from: string, to: string, linkId?: number | string): Promise<Blob> {
   const query = new URLSearchParams({ from, to, ...(linkId ? { linkId: String(linkId) } : {}) })
   const response = await authorizedFetch(`/api/analytics/export?${query.toString()}`)
   if (!response.ok) throw await analyticsError('/api/analytics/export', response, 'export')

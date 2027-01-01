@@ -73,7 +73,7 @@ export function MyLinksPage() {
 }
 
 function toLinkItem(link: CreateLinkResponse): LinkItem {
-  return { id: link.id, title: new URL(link.originalUrl).hostname, shortUrl: link.shortUrl, destination: link.originalUrl, createdAt: link.createdAt, clicks: link.totalClicks ?? 0, uniqueVisitors: link.uniqueVisitors ?? 0 }
+  return { id: link.exactId ?? link.id, title: new URL(link.originalUrl).hostname, shortUrl: link.shortUrl, destination: link.originalUrl, createdAt: link.createdAt, clicks: link.totalClicks ?? 0, uniqueVisitors: link.uniqueVisitors ?? 0 }
 }
 
 function SearchIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg> }

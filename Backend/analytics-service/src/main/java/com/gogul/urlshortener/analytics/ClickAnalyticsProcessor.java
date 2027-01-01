@@ -7,7 +7,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 @Component
@@ -19,11 +19,14 @@ public class ClickAnalyticsProcessor {
     private final AnalyticsMetrics metrics;
     private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
 
+    private final TransactionTemplate transaction;
+
     public ClickAnalyticsProcessor(JdbcTemplate jdbcTemplate,
             DeviceDetectionService deviceDetectionService,
             BotClassificationService botClassificationService,
             AnalyticsMetrics metrics,
-            com.fasterxml.jackson.databind.ObjectMapper objectMapper) {
+            com.fasterxml.jackson.databind.ObjectMapper objectMapper, TransactionTemplate transaction) {
+        this.transaction = transaction;
         this.jdbcTemplate = jdbcTemplate;
         this.deviceDetectionService = deviceDetectionService;
         this.botClassificationService = botClassificationService;
@@ -34,21 +37,22 @@ public class ClickAnalyticsProcessor {
     @KafkaListener(topics = "${app.analytics.click-topic:shortly-click-events}",
             groupId = "${app.analytics.consumer-group:shortly-analytics-consumer}",
             containerFactory = "kafkaListenerContainerFactory")
-    @Transactional
     public void consume(ClickEvent event) {
         var timer = metrics.startProcessing();
         try {
             validate(event);
-            int inserted = insertBaseEvent(event);
-            if (inserted == 0) {
-                metrics.duplicate();
-                return;
-            }
             DeviceInfo device = deviceDetectionService.detect(event.userAgent());
             AnalyticsClassification classification = botClassificationService.classify(event, device);
-            updateEnrichment(event, device, classification);
-            updateDailyAggregate(event, classification);
-            metrics.processed();
+            Boolean inserted = transaction.execute(status -> {
+                if (insertBaseEvent(event) == 0) return false;
+                updateEnrichment(event, device, classification);
+                updateDailyAggregate(event, classification);
+                return true;
+            });
+            if (Boolean.TRUE.equals(inserted)) {
+                metrics.processed();
+                metrics.registry.counter("shortly.bot.classified","type",classification.trafficType()).increment();
+            } else metrics.duplicate();
         } catch (RuntimeException exception) {
             metrics.processingFailure();
             throw exception;
@@ -69,8 +73,8 @@ public class ClickAnalyticsProcessor {
                 ON CONFLICT (event_id) DO NOTHING
                 """,
                 event.eventId(), event.linkId(), event.shortCode(), Timestamp.from(event.eventTimestamp().toInstant()),
-                event.requestMethod(), event.userAgent(), event.referrerDomain(), json(event.navigationHeaders()),
-                event.visitorHash(), event.countryCode(), event.countryName(), event.city(), trafficSource(event.referrerDomain()));
+                event.requestMethod(), event.userAgent()==null?"Unknown":event.userAgent(), event.referrerDomain(), json(event.navigationHeaders()),
+                event.visitorHash()==null?"unknown":event.visitorHash(), event.countryCode(), event.countryName(), event.city(), trafficSource(event.referrerDomain()));
     }
 
     private void updateEnrichment(ClickEvent event, DeviceInfo device, AnalyticsClassification classification) {
@@ -78,12 +82,13 @@ public class ClickAnalyticsProcessor {
                 UPDATE click_events
                 SET device_type = ?, browser = ?, browser_version = ?, operating_system = ?,
                     operating_system_version = ?, traffic_type = ?, bot_score = ?, bot_name = ?,
-                    detection_reasons = ?, detection_source = ?, detection_version = 'v1',
+                    detection_reasons = ?, detection_source = ?, detection_version = ?,
+                    navigation_headers = jsonb_set(navigation_headers, '{_deviceModel}', to_jsonb(CAST(? AS text))),
                     processed_at = CURRENT_TIMESTAMP
                 WHERE event_id = ?
                 """, device.deviceType(), device.browser(), device.browserVersion(), device.operatingSystem(),
                 device.operatingSystemVersion(), classification.trafficType(), classification.botScore(),
-                classification.botName(), classification.reasons(), classification.detectionSource(), event.eventId());
+                classification.botName(), classification.reasons(), "native", classification.detectionSource(), device.model(), event.eventId());
     }
 
     private void updateDailyAggregate(ClickEvent event, AnalyticsClassification classification) {
@@ -108,10 +113,9 @@ public class ClickAnalyticsProcessor {
 
     private String trafficSource(String referrerDomain) {
         if (referrerDomain == null || referrerDomain.isBlank()) return "DIRECT_UNKNOWN";
-        String domain = referrerDomain.toLowerCase();
-        if (domain.contains("google.") || domain.contains("bing.") || domain.contains("duckduckgo.")) return "SEARCH";
-        if (domain.contains("facebook.") || domain.contains("instagram.") || domain.contains("linkedin.")
-                || domain.contains("twitter.") || domain.contains("t.co") || domain.contains("youtube.")) return "SOCIAL";
+        String domain = referrerDomain.toLowerCase(java.util.Locale.ROOT);
+        if (domain.matches("(.+\\.)?(google\\.(com|co\\.in|co\\.uk|de|fr|ca|com\\.au)|bing\\.com|duckduckgo\\.com)")) return "SEARCH";
+        if (domain.matches("(.+\\.)?((facebook|instagram|linkedin|twitter|youtube|x)\\.com|t\\.co)")) return "SOCIAL";
         return "REFERRAL";
     }
 
