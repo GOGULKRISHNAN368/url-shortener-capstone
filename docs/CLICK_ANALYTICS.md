@@ -24,7 +24,7 @@ The release test created a synthetic URL against a local Safe Browsing stub and 
 
 Use immutable ECR digests with existing task definitions, roles and desired counts. Deploy Analytics first for additive API compatibility, Link for CORS and exact IDs, Redirect for headers and timeouts, then Amplify. Check each steady state, target health and logs before continuing. No DDL or data rewrite is needed. Terraform release image references must be reconciled before any later apply.
 
-Starting revisions on shortly-cluster were shortly-analytics-service:2, shortly-link-service:4, shortly-redirect-service:8 and Amplify main job 4. Roll back frontend first by uploading the archived previous.zip using a fresh Amplify manual deployment. Restore only affected services in reverse order. Example PowerShell for Redirect follows.
+Starting revisions on shortly-cluster were shortly-analytics-service:2, shortly-link-service:4, shortly-redirect-service:8 and Amplify main job 4. Roll back frontend first by uploading the archived %LOCALAPPDATA%/Shortly/campaign-native-release/previous-web.zip using a fresh Amplify manual deployment. Restore only affected services in reverse order. Example PowerShell for Redirect follows.
 
 ```powershell
 aws ecs update-service --cluster shortly-cluster --service shortly-redirect-service --task-definition shortly-redirect-service:8 --profile shortly --region ap-south-1 --query service.serviceName
@@ -32,3 +32,17 @@ aws ecs wait services-stable --cluster shortly-cluster --services shortly-redire
 ```
 
 Verify health and click delivery after each change. Never purge Kafka, reset offsets, flush Redis or remove click history during rollback.
+
+## Production release · 2027-01-01
+
+Application commit c82dd93eb4b2ea86fe1eb02ca20529c0eb97295a includes campaign commit f13bf28999b42e9159e7d1a2a5a6292df1bff13b on feature/microservices-aws. ECR repositories shortly/{service}-service use the full application commit as tag. Running task definitions pin these digests.
+
+| Service | Revision | Tasks | SHA-256 |
+|---|---:|---:|---|
+| Analytics | 3 | 1 | 293515c43b8e3fdf815e3ffafad2850a62517ad76a011f035dbe29249760cfac |
+| Link | 5 | 1 | 5bbf60c2014b8a9152e20e258b570257ad3518d5535713b9f3954552b718a6a7 |
+| Redirect | 9 | 2 | c6f0bac2d2e0bb5eedae3905942f98c83d99fce8f142ecd26f14784df0ad457f |
+
+Amplify main job 5 succeeded. Live JS and CSS hashes matched the release bundle. All three ECS deployments completed with zero failed tasks. Live campaign preflight allowed the configured origin and rejected an untrusted origin. Protected APIs required authentication. Edge reached the login page and Google authorization endpoint, and the CSRF endpoint returned a token. A single Fresh302 GET returned 302 with no-store. No critical error patterns were found in the sampled rollout logs.
+
+Interactive login and authenticated owner writes require an authorized user session. Partition assignment was visible in CloudWatch, but lag and persisted probe details were unavailable without additional access. The release did not run extra diagnostic ECS tasks. Keep production persistence, forwarding of optional client hints, click reconciliation and physical device accuracy separate from the local results above.
